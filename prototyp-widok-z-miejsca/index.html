@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Widok z miejsca</title>
-<meta name="claude:search" content="Interaktywny prototyp funkcji widok z miejsca dla bileterii: plan sali teatralnej Scena Gliwicka 120 z 287 miejscami w 17 rzędach i model 3D zbudowany z rysunków technicznych. Klikasz fotel na planie i widzisz scenę z wysokości oczu widza, z głowami osób siedzących przed tobą, oceną widoczności i proponowaną strefą cenową. Ciemnogranatowe wnętrze teatru, jasne drewniane fotele, przypomina wybór miejsc w systemach sprzedaży biletów.">
+<meta name="claude:search" content="Interaktywny prototyp funkcji widok z miejsca dla bileterii, dla dwóch sal: Scena Gliwicka 120 w Katowicach (287 miejsc, model z rysunków technicznych) i sala widowiskowa Resursy Obywatelskiej w Radomiu (216 miejsc, płaski parter i amfiteatr, model ze zdjęć). Klikasz fotel na planie i widzisz scenę z wysokości oczu widza, z głowami osób siedzących przed tobą, oceną widoczności i proponowaną strefą cenową. Ciemnogranatowe wnętrze teatru, przełącznik sal, przypomina wybór miejsc w systemach sprzedaży biletów.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
-/* VOICE work tool for a box office, calm and exact, theatre at night
+/* VOICE work tool for a box office (several venues, one engine), calm and exact, theatre at night
    IDEA the venue's own seat picker: plan of the hall, the view from the chair, a ticket stub with the facts
    PICTURE live 3D view from the chosen seat (heads in front, stage light), beside the drawn seat plan
    COLOUR venue navy walls, stage-light blue, birch seats, coral for limited view
@@ -94,27 +94,31 @@ pre{overflow:auto;max-height:340px;font-size:13px;background:#05071a;padding:12p
 @media (max-width:960px){.app{grid-template-columns:minmax(0,1fr)}.view{position:relative;top:0;height:clamp(320px,58vh,560px)}.side{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start}.notes{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:960px) and (min-width:641px){dl{grid-template-columns:minmax(0,1fr);gap:0}dt{font-size:13px}dd{margin-bottom:8px}}
 @media (max-width:640px){header.top{grid-template-columns:minmax(0,1fr)}.view{height:clamp(380px,66vh,580px)}.side{grid-template-columns:minmax(0,1fr)}.side .stub{order:-1}.figs{gap:18px}.figs b{font-size:22px}.hint{display:none}.stub .seat b{font-size:34px}}
+.venues{margin-bottom:16px}
+.venues button{display:grid;text-align:left;line-height:1.2;padding:6px 16px;font-weight:600}
+.venues button span{font-size:12px;font-weight:400;color:var(--mute)}
+.venues button[aria-pressed=true] span{color:#e6e9ff}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
 </style>
 </head>
 <body>
 <header class="wrap top">
  <div>
+  <div class="seg venues" role="group" aria-label="Sala">
+   <button data-v="gliwicka" aria-pressed="true">Gliwicka 120<span>Katowice</span></button>
+   <button data-v="resursa" aria-pressed="false">Resursa<span>Radom</span></button>
+  </div>
   <h1>widok z miejsca:</h1>
-  <p>Scena Gliwicka 120 w Katowicach. Model sali zbudowany z jej rysunków technicznych i planu widowni z bileterii: wybierz fotel na planie, a zobaczysz scenę z wysokości oczu widza, razem z głowami osób siedzących przed nim.</p>
+  <p id="lead"></p>
  </div>
- <div class="figs" aria-label="Sala w liczbach">
-  <div><b>17</b><span>rzędów</span></div>
-  <div><b>287</b><span>miejsc</span></div>
-  <div><b>28 cm</b><span>wzniesienia na rząd</span></div>
- </div>
+ <div class="figs" id="figs" aria-label="Sala w liczbach"></div>
 </header>
 
 <main class="wrap app">
  <section class="view" id="view" tabindex="0" aria-label="Widok 3D z wybranego miejsca. Strzałki zmieniają miejsce.">
   <div class="msg" id="msg">Ładowanie modelu 3D sali…</div>
   <div class="ov tl">
-   <div class="tag" id="vtag">Rząd VIII, miejsce 6</div>
+   <div class="tag" id="vtag"></div>
    <div style="display:flex;gap:8px;flex-wrap:wrap">
     <button class="btn" id="bZoom" aria-pressed="false">Lornetka</button>
     <button class="btn" id="bTop" aria-pressed="false">Widok z góry</button>
@@ -142,15 +146,15 @@ pre{overflow:auto;max-height:340px;font-size:13px;background:#05071a;padding:12p
      <button id="mVis" aria-pressed="false">Widoczność</button>
     </div>
    </div>
-   <svg id="map" viewBox="-91 -34 172 227" role="img" aria-label="Plan sali z fotelami. Kliknij fotel, aby zobaczyć widok." tabindex="0"></svg>
+   <svg id="map" role="img" aria-label="Plan sali z fotelami. Kliknij fotel, aby zobaczyć widok." tabindex="0"></svg>
    <div class="legend" id="legend"></div>
   </div>
 
   <div class="stub" aria-live="polite">
    <div class="seat">
-    <div><span>Rząd</span><b id="sRow">VIII</b></div>
-    <div><span>Miejsce</span><b id="sNum">6</b></div>
-    <div class="zone"><span id="sZoneL">Strefa</span><b id="sPrice">89 zł</b></div>
+    <div><span id="sRowL">Rząd</span><b id="sRow"></b></div>
+    <div><span>Miejsce</span><b id="sNum"></b></div>
+    <div class="zone"><span id="sZoneL">Strefa</span><b id="sPrice"></b></div>
    </div>
    <div class="perf"></div>
    <dl>
@@ -168,7 +172,7 @@ pre{overflow:auto;max-height:340px;font-size:13px;background:#05071a;padding:12p
     <button id="nD" aria-label="Rząd dalej od sceny"><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></button>
     <button id="nR" aria-label="Miejsce w prawo"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
    </div>
-   <p class="small">Numeracja jak w bileterii. Ceny i sprzedane miejsca są przykładowe.</p>
+   <p class="small" id="stubNote"></p>
   </div>
  </aside>
 </main>
@@ -176,7 +180,7 @@ pre{overflow:auto;max-height:340px;font-size:13px;background:#05071a;padding:12p
 <section class="wrap notes">
  <div>
   <h2>z czego jest ten model:</h2>
-  <p>Wszystkie wymiary pochodzą z rzutu sali (1:150), przekroju (1:150), rzutu sceny (1:100) i widoków sceny (1:50), opublikowanych na <a href="https://www.scenagliwicka120.pl/wynajem/">stronie wynajmu Sceny Gliwicka 120</a>. Liczba miejsc i numeracja pochodzą z planu widowni w bileterii: 287 miejsc w rzędach I–XVII. Położenie foteli odczytałem z rzutu, a wysokość rzędów ze schodkowego przekroju. Zdjęcie widowni ze sceny zgadza się z przekrojem: każdy kolejny rząd stoi wyżej od poprzedniego.</p>
+  <p id="src"></p>
   <div class="scroll">
    <table>
     <thead><tr><th>Element</th><th>Wartość</th><th>Źródło</th></tr></thead>
@@ -186,17 +190,9 @@ pre{overflow:auto;max-height:340px;font-size:13px;background:#05071a;padding:12p
  </div>
  <div>
   <h2>założenia:</h2>
-  <ul>
-   <li>Oczy widza 1,15 m nad podłogą rzędu, czubek głowy 12 cm wyżej.</li>
-   <li>Ocena widoku liczona dla pełnej sali: linia wzroku do stóp aktora stojącego 1 m za krawędzią sceny. Fotele stoją jeden za drugim, jak na rysunku, więc głowa z przodu jest dokładnie na linii wzroku.</li>
-   <li>Strefa A: linia wzroku co najmniej 6 cm nad oczami osoby z przodu, dobra odległość i mały kąt. Strefa C: głowa z przodu zasłania, skrajny kąt z boku albo duża odległość.</li>
-   <li>Numeracja jak w bileterii: rzędy od I przy scenie do XVII, miejsca od lewej strony patrząc na scenę, przez oba bloki. Rząd XVII ma 9 miejsc tylko w prawym bloku, na tylnym podeście; po lewej stoi tam stół realizatora.</li>
-  </ul>
+  <ul id="assume"></ul>
   <h3>Do sprawdzenia na miejscu</h3>
-  <ul>
-   <li>Pierwszy stopień: na przekroju i na zdjęciu rząd II jest tylko jeden niski stopień (ok. 11 cm) wyżej od rzędu I, dalej po ok. 28 cm na rząd. Przez to rząd II wypada w modelu najsłabiej. Warto zmierzyć dalmierzem.</li>
-   <li>Wysokość kilku stopni dalmierzem i 3–5 zdjęć z zapisanych miejsc do porównania z widokiem z modelu.</li>
-  </ul>
+  <ul id="check"></ul>
  </div>
  <details>
   <summary>Dane sali (JSON), z których generowany jest model</summary>
@@ -208,108 +204,297 @@ pre{overflow:auto;max-height:340px;font-size:13px;background:#05071a;padding:12p
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
 <script>
 {
-/* ---------- Dane sali (metry). x: w prawo patrząc na scenę, y: w górę, z: od krawędzi sceny w stronę widowni ---------- */
-const HALL={
- name:"Scena Gliwicka 120",
- walls:{left:-7.24,right:6.24,back:18.88,portalFace:-1.91},
- stage:{height:0.65,apronDepth:1.91,apronWidth:10.23,portalWidth:7.97,portalHeight:4.6,portalDepth:0.82,pillarWidth:0.87,depthBehindPortal:4.7,width:14.17},
- ceiling:[[-1.91,5.79],[2.05,6.28],[6.09,6.74],[10.1,7.2],[14.2,7.64]],
- firstRiser:2.51,bay:1.0,
- tiers:[0.11,0.39,0.68,0.96,1.24,1.52,1.81,2.09,2.37,2.65,2.94,3.22,3.5,3.79,4.07,4.35],
- seatPitch:0.548,aisleSeatLeft:-1.27,aisleSeatRight:1.47,
- /* liczba miejsc [lewy blok, prawy blok] w rzędach I–XVII, wg planu widowni z bileterii */
- rows:[[8,8],[8,9],[8,8],[8,8],[8,8],[8,9],[8,8],[8,8],[8,8],[8,9],[8,9],[11,8],[11,9],[11,9],[11,9],[11,8],[0,9]],
- sideWalk:{x:-5.54,toZ:12.5},
- lampStands:[[5.9,2.25],[6.05,7.9],[-6.95,2.25],[-7.05,7.9]]
-};
-const EYE=1.15,HEAD=0.12,SH=HALL.stage.height,W=HALL.walls;
-const PRICE={A:89,B:69,C:49},ZCOL={A:"#86a0ff",B:"#cf9f66",C:"#e8705f"};
-const ZTXT={A:"bardzo dobry",B:"dobry",C:"ograniczony"};
-
-/* ---------- Fotele ---------- */
-const seats=[];
-HALL.rows.forEach(([nl,nr],i)=>{
- const r=i+1,floor=i===0?0:HALL.tiers[i-1],zb=HALL.firstRiser+i*HALL.bay,xs=[];
- for(let k=nl-1;k>=0;k--)xs.push(HALL.aisleSeatLeft-k*HALL.seatPitch);
- for(let k=0;k<nr;k++)xs.push(HALL.aisleSeatRight+k*HALL.seatPitch);
- xs.forEach((x,j)=>seats.push({i:seats.length,id:`r${r}-m${j+1}`,r,n:j+1,x,floor,zb,ex:x,ey:floor+EYE,ez:zb-0.28}));
-});
-const byRow=r=>seats.filter(s=>s.r===r);
+/* ================= Wspólne ================= */
+/* Układ współrzędnych sali (metry): x w prawo patrząc na scenę, y w górę od podłogi widowni, z od krawędzi sceny w stronę widowni. */
+const EYE=1.15,HEAD=0.12;
+const PRICE={A:89,B:69,C:49},ZCOL={A:"#86a0ff",B:"#cf9f66",C:"#e8705f"},ZTXT={A:"bardzo dobry",B:"dobry",C:"ograniczony"};
 const roman=n=>{let o="";for(const[v,c]of[[10,"X"],[9,"IX"],[5,"V"],[4,"IV"],[1,"I"]])while(n>=v){o+=c;n-=v}return o};
+const fmt=(v,d=1)=>v.toFixed(d).replace(".",",");
+const $=id=>document.getElementById(id);
+const COMMON=[
+ "Oczy widza 1,15 m nad podłogą rzędu, czubek głowy 12 cm wyżej.",
+ "Ocena widoku liczona dla pełnej sali: linia wzroku do stóp aktora stojącego 1 m za krawędzią sceny. Fotele stoją jeden za drugim, więc głowa z przodu jest dokładnie na linii wzroku.",
+ "Strefa A: linia wzroku co najmniej 6 cm nad oczami osoby z przodu, dobra odległość i mały kąt. Strefa C: głowa z przodu zasłania, skrajny kąt z boku albo duża odległość."
+];
+const VENUES={};
 
-/* ---------- Widoczność ---------- */
-/* Linia wzroku do stóp aktora 1 m za krawędzią sceny, na wprost fotela (w granicach portalu).
-   C = o ile linia wzroku przechodzi nad oczami osoby z przodu; fotele stoją jeden za drugim, jak na rysunku. */
+/* ================= Scena Gliwicka 120, Katowice =================
+   Wymiary z rysunków technicznych sali, liczba miejsc i numeracja z planu widowni w bileterii. */
+VENUES.gliwicka={
+ key:"gliwicka",name:"Scena Gliwicka 120",def:"r8-m6",
+ lead:"Scena Gliwicka 120 w Katowicach. Model sali zbudowany z jej rysunków technicznych i planu widowni z bileterii: wybierz fotel na planie, a zobaczysz scenę z wysokości oczu widza, razem z głowami osób siedzących przed nim.",
+ figs:[["17","rzędów"],["287","miejsc"],["28 cm","wzniesienia na rząd"]],
+ data:{
+  name:"Scena Gliwicka 120",
+  walls:{left:-7.24,right:6.24,back:18.88,portalFace:-1.91},
+  stage:{height:0.65,apronDepth:1.91,apronWidth:10.23,portalWidth:7.97,portalHeight:4.6,portalDepth:0.82,pillarWidth:0.87,depthBehindPortal:4.7,width:14.17},
+  ceiling:[[-1.91,5.79],[2.05,6.28],[6.09,6.74],[10.1,7.2],[14.2,7.64]],
+  firstRiser:2.51,bay:1.0,
+  tiers:[0.11,0.39,0.68,0.96,1.24,1.52,1.81,2.09,2.37,2.65,2.94,3.22,3.5,3.79,4.07,4.35],
+  seatPitch:0.548,aisleSeatLeft:-1.27,aisleSeatRight:1.47,
+  /* liczba miejsc [lewy blok, prawy blok] w rzędach I–XVII, wg planu widowni z bileterii */
+  rows:[[8,8],[8,9],[8,8],[8,8],[8,8],[8,9],[8,8],[8,8],[8,8],[8,9],[8,9],[11,8],[11,9],[11,9],[11,9],[11,8],[0,9]],
+  sideWalk:{x:-5.54,toZ:12.5},
+  lampStands:[[5.9,2.25],[6.05,7.9],[-6.95,2.25],[-7.05,7.9]]
+ },
+ look:{target:[0,1.35,-2.6],halfX:3.5},
+ over:{c:[-.4,1.2,6.5],yaw:.55,el:.95,rad:30},
+ pillar:{color:"#2a3cff",emissive:"#1f30ff",glow:.55},
+ light:{
+  house:[[0,5.4,3],[-3.5,6,9],[3,6.5,13],[0,7,17]],
+  spots:[[[0,7.3,5.5],[0,0,-3.4],"#fff1dd",2.3,.5,.65],[[0,6.8,-2.6],[0,0,-4.6],"#e9ecff",1.2,.28,.5]],
+  glow:[[-5.2,5,-4,"#3a4dff",2.2,13,1.2],[5.2,5,-4,"#3a4dff",2.2,13,1.2],[-6.6,4.5,1,"#3046ff",1.4,9,1.3],[6,4.5,1,"#3046ff",1.4,9,1.3]]
+ },
+ seats(){const D=this.data,o=[];
+  D.rows.forEach(([nl,nr],i)=>{const r=i+1,floor=i===0?0:D.tiers[i-1],zb=D.firstRiser+i*D.bay,xs=[];
+   for(let k=nl-1;k>=0;k--)xs.push(D.aisleSeatLeft-k*D.seatPitch);
+   for(let k=0;k<nr;k++)xs.push(D.aisleSeatRight+k*D.seatPitch);
+   xs.forEach((x,j)=>o.push({r,key:String(r),short:roman(r),label:roman(r),n:j+1,x,floor,zb,col:"#cf9f66"}));
+  });return o},
+ plan(u){const D=this.data,W=D.walls;
+  let h=`<rect x="${u(W.left)}" y="${u(D.firstRiser)}" width="${u(D.sideWalk.x-W.left-.12)}" height="${u(D.sideWalk.toZ-D.firstRiser)}" fill="url(#hatch)"/>`;
+  for(let j=0;j<=16;j++){const z=D.firstRiser+j;h+=`<line x1="${u(W.left)}" x2="${u(W.right)}" y1="${u(z)}" y2="${u(z)}" stroke="#1a2260" stroke-width=".5"/>`}
+  return h},
+ decor(k){const{box,bar,M,m,D}=k,W=D.walls,L=W.left,Rr=W.right,back=W.back,A0=-0.97,A1=1.17;
+  // posadzka przed widownią, podesty rzędów, półstopnie w przejściu z listwami LED
+  box(L,Rr,-0.2,0,W.portalFace,D.firstRiser,m.floor);
+  D.tiers.forEach((y,j)=>{const z0=D.firstRiser+j,z1=j===15?back:z0+1;box(L,Rr,0,y,z0,z1,m.floor);box(L,Rr,y-0.025,y,z0,z0+0.04,m.edge);
+   if(j<15){box(A0,A1,y,y+0.14,z1-0.34,z1,m.floor);box(A0+0.25,A1-0.25,y+0.04,y+0.07,z1-0.352,z1-0.342,m.led);box(A0+0.25,A1-0.25,y+0.18,y+0.21,z1-0.012,z1-0.002,m.led)}});
+  // poręcz przejścia bocznego, statywy z reflektorami, drzwi, stół realizatora
+  const rx=D.sideWalk.x;
+  D.tiers.forEach((y,j)=>{const z0=D.firstRiser+j;if(z0>D.sideWalk.toZ)return;bar(rx,y,z0+.05,rx,y+.95,z0+.05,.02);bar(rx,y+.95,z0+.05,rx,y+.95,Math.min(z0+1.05,D.sideWalk.toZ),.022)});
+  D.lampStands.forEach(([x,z])=>{const j=Math.floor(z-D.firstRiser),y=j<0?0:D.tiers[j];bar(x,y,z,x,y+3.7,z,.035);
+   for(let q=0;q<3;q++){const yy=y+2.6+q*.45;box(x-.12,x+.12,yy-.11,yy+.11,z-.2,z+.05,m.black);box(x-.08,x+.08,yy-.07,yy+.07,z-.21,z-.2,m.down)}});
+  const yb=D.tiers[15];
+  box(-.5,.5,yb,yb+2.05,back-.04,back,M("#16163a"));box(-.22,.22,yb+2.2,yb+2.42,back-.04,back-.01,m.exit);
+  box(-3.3,-1.45,yb+.72,yb+.76,back-.95,back-.25,M("#1b1c22"));box(-3.2,-1.55,yb,yb+.72,back-.6,back-.3,M("#111216"));box(-2.75,-2.1,yb+.76,yb+1.12,back-.62,back-.58,M("#0d0f18",{emissive:"#3a4b8f",emissiveIntensity:.6}));
+ },
+ src:'Wszystkie wymiary pochodzą z rzutu sali (1:150), przekroju (1:150), rzutu sceny (1:100) i widoków sceny (1:50), opublikowanych na <a href="https://www.scenagliwicka120.pl/wynajem/">stronie wynajmu Sceny Gliwicka 120</a>. Liczba miejsc i numeracja pochodzą z planu widowni w bileterii: 287 miejsc w rzędach I–XVII. Położenie foteli odczytałem z rzutu, a wysokość rzędów ze schodkowego przekroju. Zdjęcie widowni ze sceny zgadza się z modelem ustawionym w tym samym miejscu: każdy kolejny rząd stoi wyżej od poprzedniego.',
+ dims:[
+  ["Widownia","17 rzędów (I–XVII), 287 miejsc, 2 bloki z przejściem środkowym ze stopniami","plan widowni z bileterii"],
+  ["Rozstaw rzędów","1,00 m, tylny podest 1,37 m (rząd XVII i stół realizatora)","rzut 1:150, zdjęcie sali"],
+  ["Wzniesienie rzędów","pierwszy stopień 11 cm, dalej ok. 28 cm na rząd, 4,35 m łącznie","przekrój 1:150, zdjęcie sali"],
+  ["Rozstaw foteli","ok. 55 cm","rzut 1:150"],
+  ["Scena nad podłogą","65 cm","widok z boku 1:50"],
+  ["Otwór sceniczny","7,97 × 4,60 m","widok z przodu 1:50"],
+  ["Przedscenie","10,23 × 1,91 m","rzut sceny 1:100"],
+  ["Scena za portalem","14,17 × 4,70 m","rzut sceny 1:100"],
+  ["Krawędź sceny – 1. podest","2,51 m","rzut 1:150"],
+  ["Sufit","schodkowy, od 5,8 m przy scenie do 7,6 m z tyłu","przekrój 1:150"],
+  ["Długość sali","26,31 m od tylnej ściany sceny","rzut 1:150"]
+ ],
+ assume:["Numeracja jak w bileterii: rzędy od I przy scenie do XVII, miejsca od lewej strony patrząc na scenę, przez oba bloki. Rząd XVII ma 9 miejsc tylko w prawym bloku, na tylnym podeście; po lewej stoi tam stół realizatora."],
+ check:["Pierwszy stopień: na przekroju i na zdjęciu rząd II jest tylko jeden niski stopień (ok. 11 cm) wyżej od rzędu I, dalej po ok. 28 cm na rząd. Przez to rząd II wypada w modelu najsłabiej. Warto zmierzyć dalmierzem.",
+  "Wysokość kilku stopni dalmierzem i 3–5 zdjęć z zapisanych miejsc do porównania z widokiem z modelu."],
+ stubNote:"Numeracja jak w bileterii. Ceny i sprzedane miejsca są przykładowe."
+};
+
+/* ================= Resursa Obywatelska, Radom: sala widowiskowa =================
+   Liczba miejsc i numeracja z planu krzeseł sali. Rysunków technicznych sala nie publikuje:
+   wymiary policzone ze zdjęć sali (obiektyw 18 mm, aparat APS-C) i powierzchni 358 m² z planu ewakuacji. */
+VENUES.resursa={
+ key:"resursa",name:"Resursa Obywatelska",def:"r14-m8",
+ lead:"Resursa Obywatelska w Radomiu, sala widowiskowa. Płaski parter i podniesiony amfiteatr z wejściem pośrodku. Wybierz fotel na planie, a zobaczysz scenę z wysokości oczu widza, razem z głowami osób siedzących przed nim.",
+ figs:[["216","miejsc"],["9","rzędów na parterze"],["9","rzędów w amfiteatrze"]],
+ data:{
+  name:"Resursa Obywatelska – sala widowiskowa",
+  walls:{left:-6.7,right:6.7,back:20.2,portalFace:-0.9},
+  stage:{height:0.9,apronDepth:0.9,apronWidth:11.4,portalWidth:8.9,portalHeight:6.2,portalDepth:0.6,pillarWidth:0.6,depthBehindPortal:6.5,width:12.6},
+  ceiling:[[-0.9,8.6]],
+  seatWidth:0.52,
+  parter:{rows:9,perSide:6,firstBack:1.8,pitch:0.78,aisle:1.45},
+  amfi:{rows:9,cols:15,firstBack:10.9,pitch:0.95,firstFloor:1.0,rise:0.5,tunnelRows:5,tunnelCols:[6,10],removed:{"11":[11,12]}},
+  tunnel:{doorZ:14.5,doorWidth:1.9,doorHeight:2.3},
+  stairs:{width:1.3},
+  towers:[5.9,9.2,12.3,16.4],
+  extraChairs:"rząd dostawek (12 krzeseł) między parterem a amfiteatrem"
+ },
+ look:{target:[0,1.35,-1.6],halfX:4.2},
+ over:{c:[0,1.6,9.5],yaw:.55,el:.95,rad:32},
+ pillar:{color:"#1f56b8",emissive:"#123a90",glow:.35},
+ colors:{wall:"#141a45",floor:"#2f3a52",ceil:"#0b0e22"},
+ light:{
+  house:[[0,7.6,2.5],[-3.2,7.6,8],[3.2,7.6,12],[0,7.6,17]],
+  spots:[[[0,7.9,6],[0,0,-3],"#fff1dd",2.3,.5,.65],[[0,7.4,-1.4],[0,0,-4],"#e9ecff",1.2,.3,.5]],
+  glow:[[-5.8,4.5,-0.4,"#2f5bff",1.6,11,1.2],[5.8,4.5,-0.4,"#2f5bff",1.6,11,1.2],[-6.3,4.4,9,"#2f8fd0",1.0,9,1.3],[6.3,4.4,9,"#2f8fd0",1.0,9,1.3]]
+ },
+ seats(){const D=this.data,P=D.parter,A=D.amfi,s=D.seatWidth,o=[];
+  // parter: 6 + 6 krzeseł, przejście środkowe; numeracja od prawej strony patrząc na scenę
+  for(let k=1;k<=P.rows;k++){const zb=P.firstBack+(k-1)*P.pitch,xs=[];
+   for(let j=0;j<P.perSide;j++){const x=P.aisle/2+s/2+j*s;xs.push(x,-x)}
+   xs.sort((a,b)=>b-a);
+   const last=k===P.rows;
+   xs.forEach((x,j)=>o.push({r:k,key:last?k+"p":String(k),short:roman(k),label:last?roman(k)+" parter":roman(k),sec:"parter",n:j+1,x,floor:0,zb,col:"#2d2a58"}));
+  }
+  // amfiteatr: rzędy IX–XVII po 15 miejsc; w rzędach IX–XIII środek zajmuje wejście (miejsca 6–10)
+  for(let k=0;k<A.rows;k++){const R=9+k,zb=A.firstBack+k*A.pitch,floor=A.firstFloor+k*A.rise,gone=A.removed[R]||[];
+   for(let c=1;c<=A.cols;c++){
+    if(k<A.tunnelRows&&c>=A.tunnelCols[0]&&c<=A.tunnelCols[1])continue;
+    if(gone.includes(c))continue;
+    o.push({r:P.rows+1+k,key:String(R),short:roman(R),label:roman(R),sec:"amfiteatr",n:c,x:(8-c)*s,floor,zb,col:"#302c60"});
+   }
+  }
+  return o},
+ geo(){const D=this.data,A=D.amfi,s=D.seatWidth,zf=A.firstBack-A.pitch,sx=7.5*s,tw=2.5*s,sw=D.stairs.width;
+  return{zf,sx,tw,sw,X0:-sx-sw,X1:sx+sw,zt:A.firstBack+(A.tunnelRows-1)*A.pitch,yTop:A.firstFloor+A.tunnelRows*A.rise,lead:Math.round(A.firstFloor/0.17)*0.3}},
+ plan(u){const D=this.data,W=D.walls,g=this.geo();
+  let h=`<rect x="${u(g.X0)}" y="${u(g.zf)}" width="${u(g.X1-g.X0)}" height="${u(W.back-g.zf)}" fill="#111a4e"/>`;
+  h+=`<rect x="${u(g.X0)}" y="${u(g.zf-g.lead)}" width="${u(g.sw)}" height="${u(W.back-g.zf+g.lead)}" fill="url(#hatch)"/><rect x="${u(g.X1-g.sw)}" y="${u(g.zf-g.lead)}" width="${u(g.sw)}" height="${u(W.back-g.zf+g.lead)}" fill="url(#hatch)"/>`;
+  h+=`<rect x="${u(-g.tw)}" y="${u(g.zf)}" width="${u(2*g.tw)}" height="${u(g.zt-g.zf)}" fill="#1f56b8" fill-opacity=".45"/>`;
+  h+=`<text x="0" y="${u((g.zf+g.zt)/2)+2}" text-anchor="middle" style="font-size:5px">wejście</text>`;
+  return h},
+ decor(k){const{box,bar,plane,M,m,D,SH}=k,W=D.walls,L=W.left,Rr=W.right,back=W.back,P=D.parter,A=D.amfi,T=D.tunnel,g=this.geo();
+  const mBlue=M("#1f56b8"),mTeal=M("#2b8fb0"),mDark=M("#12162a"),tile=[M("#d9cc98"),M("#cfa43c"),M("#3f8a78")];
+  // parter: płaska podłoga i przejście z kafli
+  box(L,Rr,-0.2,0,W.portalFace,back,m.floor);
+  const ha=P.aisle/2;
+  box(-ha,ha,0,0.006,0.25,g.zf,tile[0]);box(-0.22,0.22,0.006,0.012,0.25,g.zf,tile[1]);
+  for(let z=0.8;z<g.zf-0.7;z+=2.4){box(-ha,-0.36,0.006,0.012,z,z+0.6,tile[2]);box(0.36,ha,0.006,0.012,z,z+0.6,tile[2])}
+  // amfiteatr: podesty rzędów, przejście środkowe (wejście pod widownią), schody boczne
+  for(let q=0;q<=A.rows;q++){const y=A.firstFloor+Math.min(q,A.rows-1)*A.rise,z0=g.zf+q*A.pitch,z1=q===A.rows?back:z0+A.pitch;
+   if(q<A.tunnelRows){box(g.X0,-g.tw,0,y,z0,z1,m.floor);box(g.tw,g.X1,0,y,z0,z1,m.floor)}else box(g.X0,g.X1,0,y,z0,z1,m.floor);
+   box(g.X0,g.X1,y-0.02,y,z0,z0+0.03,m.edge);
+   if(q<A.rows)[[g.X0,g.X0+g.sw],[g.X1-g.sw,g.X1]].forEach(([a,b])=>{box(a,b,y,y+A.rise/2,z1-A.pitch/2,z1,m.floor);box(a,b,y+A.rise/2-0.015,y+A.rise/2,z1-A.pitch/2,z1-A.pitch/2+0.03,m.edge)});
+   // boczne ścianki schodów
+   box(g.X0-0.14,g.X0,0,y+1.0,z0,z1,mDark);box(g.X1,g.X1+0.14,0,y+1.0,z0,z1,mDark);
+  }
+  // stopnie z parteru na pierwszy podest
+  const n0=Math.round(A.firstFloor/0.17),h0=A.firstFloor/n0;
+  for(let i=1;i<=n0;i++)[[g.X0,g.X0+g.sw],[g.X1-g.sw,g.X1]].forEach(([a,b])=>box(a,b,0,i*h0,g.zf-(n0-i+1)*0.3,g.zf,m.floor));
+  box(g.X0-0.14,g.X0,0,1.0,g.zf-n0*0.3,g.zf,mDark);box(g.X1,g.X1+0.14,0,1.0,g.zf-n0*0.3,g.zf,mDark);
+  // niebieski front amfiteatru z balustradą
+  const pt=A.firstFloor+0.08,rt=A.firstFloor+0.55;
+  box(-g.sx,-g.tw,0,pt,g.zf-0.12,g.zf,mBlue);box(g.tw,g.sx,0,pt,g.zf-0.12,g.zf,mBlue);
+  [[-g.sx,-g.tw],[g.tw,g.sx]].forEach(([a,b])=>{bar(a,rt,g.zf-0.06,b,rt,g.zf-0.06,.02);for(let x=a;x<=b+0.01;x+=(b-a)/3)bar(x,pt,g.zf-0.06,x,rt,g.zf-0.06,.015)});
+  // wejście pod amfiteatrem: niebieskie ściany z poręczą, łuk z drzwiami
+  for(let q=0;q<A.tunnelRows;q++){const y=A.firstFloor+q*A.rise,z0=g.zf+q*A.pitch,z1=Math.min(z0+A.pitch,T.doorZ);if(z0>=T.doorZ)break;
+   box(-g.tw,-g.tw+0.16,0,y+0.75,z0,z1,mBlue);box(g.tw-0.16,g.tw,0,y+0.75,z0,z1,mBlue);
+   bar(-g.tw+0.08,y+1.05,z0,-g.tw+0.08,y+1.05,z1,.02);bar(g.tw-0.08,y+1.05,z0,g.tw-0.08,y+1.05,z1,.02)}
+  box(-g.tw,g.tw,0,g.yTop,T.doorZ,g.zt,mBlue);
+  box(-T.doorWidth/2,T.doorWidth/2,0,T.doorHeight,T.doorZ-0.02,T.doorZ,m.black);
+  box(-.2,.2,T.doorHeight+.12,T.doorHeight+.3,T.doorZ-.03,T.doorZ,m.exit);
+  bar(-g.tw+0.08,g.yTop+0.45,T.doorZ,g.tw-0.08,g.yTop+0.45,T.doorZ,.02);
+  // ściany: niebieski pas przy scenie, turkusowy pas wzdłuż sali
+  [[L+0.02,Math.PI/2],[Rr-0.02,-Math.PI/2]].forEach(([x,r])=>{
+   plane(back-W.portalFace,1.2,mTeal,[x,3.0,(back+W.portalFace)/2],[0,r,0]);
+   plane(6,1.4,mBlue,[x,1.7,W.portalFace+3],[0,r,0]);
+  });
+  // wieże oświetleniowe przy ścianach
+  D.towers.forEach(z=>[L+0.35,Rr-0.35].forEach(x=>{
+   bar(x,0,z-0.15,x,7.8,z-0.15,.03);bar(x,0,z+0.15,x,7.8,z+0.15,.03);
+   for(let y=0.6;y<7.6;y+=0.9){bar(x,y,z-0.15,x,y+0.45,z+0.15,.012);bar(x,y+0.45,z+0.15,x,y+0.9,z-0.15,.012)}
+   const d=x<0?1:-1;
+   for(let q=0;q<3;q++){const yy=5.4+q*0.7;box(x+d*0.05-0.13,x+d*0.05+0.13,yy-0.12,yy+0.12,z-0.32,z-0.06,m.black);box(x+d*0.05-0.08,x+d*0.05+0.08,yy-0.07,yy+0.07,z-0.33,z-0.32,m.down)}
+  }));
+  // reżyserka nad ostatnim rzędem: niebieska rama i cztery okna
+  box(-4.6,2.4,6.5,7.6,back-0.32,back,mBlue);
+  [-3.78,-1.96,-0.2,1.59].forEach(x=>box(x-0.52,x+0.52,6.68,7.45,back-0.34,back-0.32,M("#1a1408",{emissive:"#c79a52",emissiveIntensity:.55})));
+  // drzwi boczne przy scenie
+  const mGlass=M("#0d1226",{roughness:.25,metalness:.4});
+  [[L,L+0.6,1],[Rr-0.6,Rr,-1]].forEach(([a,b,d])=>{box(a,b,0,2.6,0.9,7.5,m.black);box(a,b,2.7,2.86,1.9,2.3,m.exit);
+   box(d>0?L:Rr-0.4,d>0?L+0.4:Rr,0,2.4,7.6,13.3,mGlass)});
+  // schodki na scenę i głośniki
+  [-1,1].forEach(d=>{const x0=d*3.3,x1=d*4.3;
+   for(let i=1;i<4;i++)box(Math.min(x0,x1),Math.max(x0,x1),0,i*SH/4,0,(4-i)*0.3,m.floor);
+   box(d*3.75-0.27,d*3.75+0.27,SH,SH+0.6,-0.6,-0.15,m.black);
+   box(d*3.75-0.3,d*3.75+0.3,SH+2.25,SH+3.05,-0.5,-0.1,m.black);
+   bar(d*3.75,SH+3.05,-0.3,d*3.75,SH+5.2,-0.3,.008);
+  });
+ },
+ src:'Liczba miejsc i numeracja pochodzą z <a href="https://resursa.radom.pl/wynajem-sal/">planu krzeseł sali widowiskowej</a> opublikowanego przez Resursę. Sala nie publikuje rysunków technicznych, więc wymiary policzyłem ze zdjęć sali z tej samej strony (aparat z obiektywem 18 mm, więc znany jest kąt widzenia) i powierzchni 358 m² z planu ewakuacji. Model ustawiony w miejscach fotografa pokrywa się z trzema zdjęciami (ze sceny, z przejścia na parterze i z ostatniego rzędu), ale to szacunek: przed sprzedażą biletów trzeba go sprawdzić pomiarem.',
+ dims:[
+  ["Widownia","18 rzędów, 216 miejsc: parter 9 rzędów po 12, amfiteatr 9 rzędów po 15 minus wejście i 2 skreślone miejsca","plan krzeseł"],
+  ["Rozstaw foteli","ok. 52 cm (przyjęty; od niego zależy skala całego modelu)","zdjęcia ze sceny i z ostatniego rzędu"],
+  ["Rozstaw rzędów","parter ok. 0,78 m, amfiteatr ok. 0,95 m","zdjęcia ze sceny i z ostatniego rzędu"],
+  ["Parter","płaski, przejście środkowe ok. 1,45 m","zdjęcie ze sceny"],
+  ["Amfiteatr","pierwszy rząd ok. 1,0 m nad parterem, dalej ok. 0,5 m na rząd (3 stopnie schodów), ostatni rząd ok. 5 m","zdjęcie ze sceny"],
+  ["Scena nad podłogą","ok. 0,9 m (4 stopnie schodków)","zdjęcia z widowni"],
+  ["Otwór sceniczny","ok. 8,9 m szerokości","zdjęcie z przejścia"],
+  ["Krawędź sceny – 1. rząd","ok. 1,8 m","zdjęcia ze sceny i z ostatniego rzędu"],
+  ["Krawędź sceny – amfiteatr","ok. 10 m (za parterem przejście poprzeczne ok. 2 m)","zdjęcie ze sceny"],
+  ["Wejście pod amfiteatrem","ok. 2,1 m szerokości, drzwi ok. 4,5 m w głębi","zdjęcie ze sceny"],
+  ["Sala","ok. 13,4 × 21 m od portalu do tylnej ściany, sufit ok. 8,6 m","zdjęcia, 358 m² z planu ewakuacji"]
+ ],
+ assume:["Numeracja jak na planie krzeseł: parter rzędy I–VIII i „IX parter”, amfiteatr rzędy IX–XVII. Plan ma scenę na dole, więc miejsce nr 1 wypada po prawej stronie patrząc na scenę.",
+  "W rzędach IX–XIII amfiteatru środek zajmuje wejście pod widownią (miejsca 6–10). W rzędzie XI nie ma miejsc 11 i 12, są skreślone na planie.",
+  "Dostawki (12 krzeseł między parterem a amfiteatrem) nie są w modelu. Na zdjęciach z 2016 r. w tym miejscu stoi dodatkowy rząd 3 krzeseł i złożone krzesła drewniane."],
+ check:["Skala: wszystkie wymiary są liczone od szerokości fotela (52 cm). Jeden pomiar dalmierzem, np. od krawędzi sceny do frontu amfiteatru (w modelu ok. 10 m), potwierdzi albo przeskaluje cały model.",
+  "Wysokość amfiteatru: pierwszy podest ok. 1,0 m i ok. 0,5 m na rząd. Od tego zależy, jak dobrze widać scenę z rzędów IX–XVII.",
+  "Kierunek numeracji miejsc: od prawej czy od lewej strony patrząc na scenę. Numery na oparciach na zdjęciach to numery krzeseł w zestawach po 3, nie miejsc."],
+ stubNote:"Numeracja jak na planie krzeseł sali. Ceny i sprzedane miejsca są przykładowe."
+};
+
+/* ================= Stan ================= */
+let V=null,seats=[],nRows=0,R=null;
+const st={people:"all",house:false,zoom:false,top:false,colors:"avail",yaw:0,yawOff:0,pitchOff:0,oyaw:.55,oel:.95,orad:30};
+const byRow=r=>seats.filter(s=>s.r===r);
+const SHf=()=>V.data.stage.height;
+
+/* ================= Widoczność =================
+   Linia wzroku do stóp aktora 1 m za krawędzią sceny, na wprost fotela (w granicach portalu).
+   C = o ile linia wzroku przechodzi nad oczami osoby z przodu. hid = jak wysoko głowa z przodu zasłania aktora. */
 function metrics(s){
- const pw=HALL.stage.portalWidth/2,T={x:Math.max(-3.5,Math.min(3.5,s.ex)),y:SH,z:-1};
+ const D=V.data,SH=D.stage.height,pw=D.stage.portalWidth/2,hx=V.look.halfX,T={x:Math.max(-hx,Math.min(hx,s.ex)),y:SH,z:-1};
  const dx=T.x-s.ex,dz=T.z-s.ez,L2=dx*dx+dz*dz;
- let c=Infinity;
+ let c=Infinity,hid=-Infinity;
  for(const p of seats){
   if(p.zb>=s.zb)continue;
-  const hx=p.ex,hz=p.zb-0.24,t=((hx-s.ex)*dx+(hz-s.ez)*dz)/L2;
+  const px=p.ex,pz=p.zb-0.24,t=((px-s.ex)*dx+(pz-s.ez)*dz)/L2;
   if(t<=0||t>=1)continue;
-  if(Math.hypot(s.ex+t*dx-hx,s.ez+t*dz-hz)>0.28)continue;
+  if(Math.hypot(s.ex+t*dx-px,s.ez+t*dz-pz)>0.28)continue;
   c=Math.min(c,s.ey+t*(T.y-s.ey)-p.ey);
+  hid=Math.max(hid,s.ey+(p.ey+HEAD-s.ey)/t-SH);
  }
  const dist=Math.hypot(s.ex,s.ez+1);
  const ang=Math.atan2(s.ex,s.ez+1)*180/Math.PI;
  const down=Math.atan2(s.ey-(SH+1.2),dist)*180/Math.PI;
- const pf=-HALL.walls.portalFace,a1=Math.atan2(-pw-s.ex,s.ez+pf),a2=Math.atan2(pw-s.ex,s.ez+pf),wide=(a2-a1)*180/Math.PI;
+ const pf=-D.walls.portalFace,a1=Math.atan2(-pw-s.ex,s.ez+pf),a2=Math.atan2(pw-s.ex,s.ez+pf),wide=(a2-a1)*180/Math.PI;
  const cc=c*100;let score=100;
  if(cc<6)score-=Math.min(30,(6-cc)*2.5);
  if(dist<4.2)score-=(4.2-dist)*8;
  if(dist>11)score-=(dist-11)*2.6;
  if(Math.abs(ang)>18)score-=(Math.abs(ang)-18)*1.1;
  const zone=score>=88?"A":score>=74?"B":"C";
- return{c,dist,ang,down,wide,score,zone};
+ return{c,hid,dist,ang,down,wide,score,zone};
 }
-seats.forEach(s=>s.m=metrics(s));
-let rs=11;const rnd=()=>(rs=rs*16807%2147483647)/2147483647;
-seats.forEach(s=>{s.sold=rnd()<({A:.62,B:.4,C:.18})[s.m.zone]});
-const fmt=(v,d=1)=>v.toFixed(d).replace(".",",");
 
-/* ---------- Stan ---------- */
-const st={sel:seats.find(s=>s.id==="r8-m6"),people:"all",house:false,zoom:false,top:false,colors:"avail",yaw:0,pitch:0,oyaw:0.55,oel:0.95,orad:30};
-const fromHash=()=>{const h=(location.hash||"").slice(1);return seats.find(s=>s.id===h)};
-if(fromHash())st.sel=fromHash();
-st.sel.sold=false;
-
-/* ---------- Plan 2D ---------- */
-const svg=document.getElementById("map"),NS="http://www.w3.org/2000/svg";
-const u=v=>+(v*10).toFixed(1);
-{
- const st0=HALL.stage,a=st0.apronWidth/2,pw=st0.portalWidth/2,pl=pw+st0.pillarWidth;
+/* ================= Plan 2D ================= */
+const svg=$("map"),u=v=>+(v*10).toFixed(1);
+let rects=[];
+function drawPlan(){
+ const D=V.data,W=D.walls,S=D.stage,a=S.apronWidth/2,pw=S.portalWidth/2,pl=pw+S.pillarWidth,pf=W.portalFace;
+ const x0=u(W.left)-18.6,x1=u(W.right)+18.6,y0=u(pf-1.5),y1=u(W.back)+4.2;
+ svg.setAttribute("viewBox",`${x0} ${y0} ${+(x1-x0).toFixed(1)} ${+(y1-y0).toFixed(1)}`);
  let h=`<defs><linearGradient id="gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4f63ff" stop-opacity=".35"/><stop offset="1" stop-color="#4f63ff" stop-opacity="0"/></linearGradient>
  <pattern id="hatch" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0v3" stroke="#27317a" stroke-width="1"/></pattern></defs>`;
- h+=`<rect x="${u(-st0.width/2)}" y="-34" width="${u(st0.width)}" height="${u(-1.91+3.4)}" fill="#11173f"/>`;
- h+=`<rect x="${u(-pl)}" y="${u(-2.73)}" width="${u(pl-pw)}" height="${u(.82)}" fill="#4f63ff"/><rect x="${u(pw)}" y="${u(-2.73)}" width="${u(pl-pw)}" height="${u(.82)}" fill="#4f63ff"/>`;
- h+=`<rect x="${u(W.left)}" y="${u(-1.91)}" width="${u(W.right-W.left)}" height="${u(W.back+1.91)}" fill="#0b113a" stroke="#27317a" stroke-width=".8"/>`;
- h+=`<rect x="${u(-a)}" y="${u(-1.91)}" width="${u(2*a)}" height="${u(1.91)}" fill="#1c2466"/><rect x="${u(-a)}" y="0" width="${u(2*a)}" height="22" fill="url(#gl)"/>`;
- h+=`<text x="0" y="-9" text-anchor="middle" style="font-size:7px;fill:#eef0ff">scena</text>`;
- h+=`<rect x="${u(W.left)}" y="${u(HALL.firstRiser)}" width="${u(HALL.sideWalk.x-W.left-.12)}" height="${u(HALL.sideWalk.toZ-HALL.firstRiser)}" fill="url(#hatch)"/>`;
- for(let j=0;j<=16;j++){const z=HALL.firstRiser+j;h+=`<line x1="${u(W.left)}" x2="${u(W.right)}" y1="${u(z)}" y2="${u(z)}" stroke="#1a2260" stroke-width=".5"/>`}
- for(let r=1;r<=HALL.rows.length;r++){const s=byRow(r)[0],y=u(s.zb-.22)+2;h+=`<text x="-74.5" y="${y}" text-anchor="end">${roman(r)}</text><text x="64" y="${y}" text-anchor="start">${roman(r)}</text>`}
+ h+=`<rect x="${u(-S.width/2)}" y="${y0}" width="${u(S.width)}" height="${+(u(pf)-y0).toFixed(1)}" fill="#11173f"/>`;
+ h+=`<rect x="${u(-pl)}" y="${u(pf-S.portalDepth)}" width="${u(pl-pw)}" height="${u(S.portalDepth)}" fill="#4f63ff"/><rect x="${u(pw)}" y="${u(pf-S.portalDepth)}" width="${u(pl-pw)}" height="${u(S.portalDepth)}" fill="#4f63ff"/>`;
+ h+=`<rect x="${u(W.left)}" y="${u(pf)}" width="${u(W.right-W.left)}" height="${u(W.back-pf)}" fill="#0b113a" stroke="#27317a" stroke-width=".8"/>`;
+ h+=`<rect x="${u(-a)}" y="${u(pf)}" width="${u(2*a)}" height="${u(-pf)}" fill="#1c2466"/><rect x="${u(-a)}" y="0" width="${u(2*a)}" height="22" fill="url(#gl)"/>`;
+ h+=`<text x="0" y="${+(u(pf)/2+2.5).toFixed(1)}" text-anchor="middle" style="font-size:7px;fill:#eef0ff">scena</text>`;
+ h+=V.plan(u);
+ for(let r=1;r<=nRows;r++){const s=byRow(r)[0],y=u(s.zb-.22)+2;h+=`<text x="${u(W.left)-2.1}" y="${y}" text-anchor="end">${s.short}</text><text x="${u(W.right)+1.6}" y="${y}" text-anchor="start">${s.short}</text>`}
  h+=`<path id="cone" fill="#4f63ff" fill-opacity=".28" stroke="#86a0ff" stroke-width=".5"/>`;
  h+=seats.map(s=>`<rect class="st" data-i="${s.i}" x="${u(s.x-.23)}" y="${u(s.zb-.42)}" width="4.6" height="4" rx=".9"/>`).join("");
  h+=`<rect id="selr" width="6.4" height="5.8" rx="1.4" fill="none" stroke="#fff" stroke-width="1.1"/>`;
  svg.innerHTML=h;
+ rects=[...svg.querySelectorAll("rect.st")];
 }
-const rects=[...svg.querySelectorAll("rect.st")];
 function paintMap(){
  rects.forEach((el,i)=>{const s=seats[i];let f;
   if(st.colors==="vis")f=ZCOL[s.m.zone];else f=s.sold?"#343a62":"#cf9f66";
   if(s===st.sel)f="#ffffff";
   el.setAttribute("fill",f);
  });
- const s=st.sel,sr=document.getElementById("selr");
+ const s=st.sel,sr=$("selr");
  sr.setAttribute("x",u(s.x)-3.2);sr.setAttribute("y",u(s.zb-.22)-2.9);
- document.getElementById("legend").innerHTML=st.colors==="vis"
+ $("legend").innerHTML=st.colors==="vis"
   ?["A","B","C"].map(z=>`<span><i style="background:${ZCOL[z]}"></i>${z}: widok ${ZTXT[z]}</span>`).join("")
   :`<span><i style="background:#cf9f66"></i>Wolne</span><span><i style="background:#343a62"></i>Sprzedane</span><span><i style="background:#fff"></i>Twoje miejsce</span>`;
  drawCone();
 }
 function drawCone(){
- const c=document.getElementById("cone");
+ const c=$("cone");if(!c)return;
  if(st.top){c.setAttribute("d","");return}
  const s=st.sel,hf=hfov()/2*Math.PI/180,len=3.6,y=st.yaw;
  const p=a=>`${u(s.ex+Math.sin(a)*len)} ${u(s.ez-Math.cos(a)*len)}`;
@@ -322,152 +507,141 @@ svg.addEventListener("click",e=>{
  if(best)select(best);
 });
 
-/* ---------- Bilet ---------- */
-const $=id=>document.getElementById(id);
+/* ================= Bilet ================= */
 function side(a){return Math.abs(a)<2?"na osi sceny":`${fmt(Math.abs(a),0)}° na ${a<0?"lewo":"prawo"}`}
 function paintStub(){
- const s=st.sel,m=s.m;
- $("sRow").textContent=roman(s.r);$("sNum").textContent=s.n;
+ const s=st.sel,m=s.m,SH=SHf();
+ $("sRowL").textContent=s.sec?`Rząd · ${s.sec}`:"Rząd";
+ $("sRow").textContent=s.short;$("sNum").textContent=s.n;
  $("sZoneL").textContent=`Strefa ${m.zone}`;$("sPrice").textContent=`${PRICE[m.zone]} zł`;
  $("mZone").innerHTML=`<span class="zbadge" style="background:${ZCOL[m.zone]}">${m.zone}</span> ${ZTXT[m.zone]}`;
  $("mStat").textContent=s.sold?"sprzedane (podgląd widoku)":"wolne";
  $("mDist").textContent=`${fmt(Math.hypot(s.ex,s.ez))} m`;
  const hh=s.ey-SH;$("mHigh").textContent=`${hh>=0?"+":""}${fmt(hh,2)} m, ${m.down>3?`patrzysz w dół o ${fmt(m.down,0)}°`:m.down<-3?`patrzysz w górę o ${fmt(-m.down,0)}°`:"na wprost"}`;
  $("mAng").textContent=side(m.ang);
- const c=m.c*100;
- $("mC").textContent=m.c===Infinity?"nikt przed tobą nie siedzi":c>=12?`nie zasłania, linia wzroku ${fmt(c,0)} cm nad jej oczami`:c>=6?`widać ponad nią lub obok niej (zapas ${fmt(c,0)} cm)`:c>=0?`trzeba patrzeć obok niej (zapas ${fmt(c,0)} cm)`:"zasłania środek sceny";
+ const c=m.c*100,hid=Math.round(m.hid*10)*10;
+ $("mC").textContent=m.c===Infinity?"nikt przed tobą nie siedzi":c>=12?`nie zasłania, linia wzroku ${fmt(c,0)} cm nad jej oczami`:c>=6?`widać ponad nią lub obok niej (zapas ${fmt(c,0)} cm)`:c>=0?`trzeba patrzeć obok niej (zapas ${fmt(c,0)} cm)`:hid>=10?`zasłania dół sceny: aktora widać od ok. ${hid} cm w górę`:"zasłania środek sceny";
  $("mWide").textContent=`otwór sceny zajmuje ${fmt(m.wide,0)}° szerokości`;
- $("vtag").textContent=`Rząd ${roman(s.r)}, miejsce ${s.n}`;
+ $("vtag").textContent=`Rząd ${s.label}, miejsce ${s.n}`;
 }
 
-/* ---------- Tabela wymiarów i JSON ---------- */
-$("dims").innerHTML=[
- ["Widownia","17 rzędów (I–XVII), 287 miejsc, 2 bloki z przejściem środkowym ze stopniami","plan widowni z bileterii"],
- ["Rozstaw rzędów","1,00 m, tylny podest 1,37 m (rząd XVII i stół realizatora)","rzut 1:150, zdjęcie sali"],
- ["Wzniesienie rzędów","pierwszy stopień 11 cm, dalej ok. 28 cm na rząd, 4,35 m łącznie","przekrój 1:150, zdjęcie sali"],
- ["Rozstaw foteli","ok. 55 cm","rzut 1:150"],
- ["Scena nad podłogą","65 cm","widok z boku 1:50"],
- ["Otwór sceniczny","7,97 × 4,60 m","widok z przodu 1:50"],
- ["Przedscenie","10,23 × 1,91 m","rzut sceny 1:100"],
- ["Scena za portalem","14,17 × 4,70 m","rzut sceny 1:100"],
- ["Krawędź sceny – 1. podest","2,51 m","rzut 1:150"],
- ["Sufit","schodkowy, od 5,8 m przy scenie do 7,6 m z tyłu","przekrój 1:150"],
- ["Długość sali","26,31 m od tylnej ściany sceny","rzut 1:150"]
-].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("");
-$("json").textContent=JSON.stringify(HALL,null,1);
-$("bCopy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(JSON.stringify(HALL,null,1));$("bCopy").textContent="Skopiowano"}catch(e){$("bCopy").textContent="Zaznacz tekst poniżej i skopiuj"}});
+/* ================= Opis sali ================= */
+function paintNotes(){
+ $("lead").textContent=V.lead;
+ $("figs").innerHTML=V.figs.map(([b,t])=>`<div><b>${b}</b><span>${t}</span></div>`).join("");
+ $("src").innerHTML=V.src;
+ $("dims").innerHTML=V.dims.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("");
+ $("assume").innerHTML=[...COMMON,...V.assume].map(t=>`<li>${t}</li>`).join("");
+ $("check").innerHTML=V.check.map(t=>`<li>${t}</li>`).join("");
+ $("stubNote").textContent=V.stubNote;
+ $("json").textContent=JSON.stringify(V.data,null,1);$("bCopy").textContent="Kopiuj JSON";
+ document.querySelectorAll(".venues button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===V.key));
+}
+$("bCopy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(JSON.stringify(V.data,null,1));$("bCopy").textContent="Skopiowano"}catch(e){$("bCopy").textContent="Zaznacz tekst poniżej i skopiuj"}});
 
-/* ---------- 3D ---------- */
+/* ================= 3D ================= */
 const view=$("view"),hfov=()=>st.zoom?36:72;
-let R=null;
+function msg(t){let el=$("msg");if(!el){el=document.createElement("div");el.className="msg";el.id="msg";view.prepend(el)}el.textContent=t}
 function build3D(){
- const T=THREE,cv=document.createElement("canvas");view.prepend(cv);
+ const T=THREE,D=V.data,S=D.stage,SH=S.height,W=D.walls,cv=document.createElement("canvas");view.prepend(cv);
  let renderer;
- try{renderer=new T.WebGLRenderer({canvas:cv,antialias:true})}catch(e){$("msg").textContent="Ta przeglądarka nie wyświetla grafiki 3D. Plan sali i ocena miejsc działają dalej.";return}
+ try{renderer=new T.WebGLRenderer({canvas:cv,antialias:true})}catch(e){cv.remove();msg("Ta przeglądarka nie wyświetla grafiki 3D. Plan sali i ocena miejsc działają dalej.");return null}
  renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputEncoding=T.sRGBEncoding;
  const scene=new T.Scene();scene.background=new T.Color("#04061a");
  const cam=new T.PerspectiveCamera(60,1,0.05,120);
  const M=(c,o={})=>new T.MeshStandardMaterial(Object.assign({color:c,roughness:.85,metalness:0},o));
- const mWall=M("#121d55"),mFloor=M("#2a2b33"),mEdge=M("#6c6f80"),mStage=M("#121214",{roughness:.45}),mBlack=M("#08080a"),mCeil=M("#0a0e26"),mMetal=M("#9096a8",{metalness:.6,roughness:.4});
- const mPortal=M("#2a3cff",{emissive:"#1f30ff",emissiveIntensity:.55}),mLed=new T.MeshBasicMaterial({color:"#cfd8ff"});
- const box=(x0,x1,y0,y1,z0,z1,m)=>{const g=new T.Mesh(new T.BoxGeometry(x1-x0,y1-y0,z1-z0),m);g.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);scene.add(g);return g};
- const plane=(w,h,m,pos,rot)=>{const g=new T.Mesh(new T.PlaneGeometry(w,h),m);g.position.set(...pos);g.rotation.set(...rot);scene.add(g);return g},ceil=[];
+ const C=V.colors||{};
+ const m={wall:M(C.wall||"#121d55"),floor:M(C.floor||"#2a2b33"),edge:M("#6c6f80"),stage:M("#121214",{roughness:.45}),black:M("#08080a"),ceil:M(C.ceil||"#0a0e26",{side:T.DoubleSide}),metal:M("#9096a8",{metalness:.6,roughness:.4}),
+  portal:M(V.pillar.color,{emissive:V.pillar.emissive,emissiveIntensity:V.pillar.glow}),led:new T.MeshBasicMaterial({color:"#cfd8ff"}),down:new T.MeshBasicMaterial({color:"#fff4dd"}),exit:new T.MeshBasicMaterial({color:"#22c55e"})};
+ const box=(x0,x1,y0,y1,z0,z1,mat)=>{const g=new T.Mesh(new T.BoxGeometry(x1-x0,y1-y0,z1-z0),mat);g.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);scene.add(g);return g};
+ const plane=(w,h,mat,pos,rot)=>{const g=new T.Mesh(new T.PlaneGeometry(w,h),mat);g.position.set(...pos);g.rotation.set(...rot);scene.add(g);return g},ceil=[];
+ const bar=(x0,y0,z0,x1,y1,z1,r)=>{const a=new T.Vector3(x0,y0,z0),b=new T.Vector3(x1,y1,z1),len=a.distanceTo(b),g=new T.Mesh(new T.CylinderGeometry(r,r,len,6),m.metal);g.position.copy(a).add(b).multiplyScalar(.5);g.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),b.clone().sub(a).normalize());scene.add(g)};
  // kurtyny
  const cc=document.createElement("canvas");cc.width=256;cc.height=4;const cx=cc.getContext("2d");
  for(let x=0;x<256;x++){const v=Math.round(18+22*Math.pow(Math.sin(x/256*Math.PI*4),2));cx.fillStyle=`rgb(${v},${v},${v+6})`;cx.fillRect(x,0,1,4)}
  const ctex=new T.CanvasTexture(cc);ctex.wrapS=T.RepeatWrapping;ctex.encoding=T.sRGBEncoding;
  const curtain=w=>{const t=ctex.clone();t.needsUpdate=true;t.repeat.set(w/1.6,1);return M("#ffffff",{map:t,roughness:1})};
- // widownia: posadzka, podesty, stopnie w przejściu
- const L=W.left,Rr=W.right,back=W.back,A0=-0.97,A1=1.17;
- box(L,Rr,-0.2,0,W.portalFace,HALL.firstRiser,mFloor);
- HALL.tiers.forEach((y,j)=>{const z0=HALL.firstRiser+j,z1=j===15?back:z0+1;box(L,Rr,0,y,z0,z1,mFloor);box(L,Rr,y-0.025,y,z0,z0+0.04,mEdge);
-  if(j<15){box(A0,A1,y,y+0.14,z1-0.34,z1,mFloor);box(A0+0.25,A1-0.25,y+0.04,y+0.07,z1-0.352,z1-0.342,mLed);box(A0+0.25,A1-0.25,y+0.18,y+0.21,z1-0.012,z1-0.002,mLed)}});
  // ściany jako płaszczyzny zwrócone do środka (z zewnątrz są niewidoczne)
- const WH=8.2;
- plane(back-W.portalFace,WH,mWall,[L,WH/2,(back+W.portalFace)/2],[0,Math.PI/2,0]);
- plane(back-W.portalFace,WH,mWall,[Rr,WH/2,(back+W.portalFace)/2],[0,-Math.PI/2,0]);
- plane(Rr-L,WH,mWall,[(L+Rr)/2,WH/2,back],[0,Math.PI,0]);
- const S=HALL.stage,pw=S.portalWidth/2,pl=pw+S.pillarWidth,pf=W.portalFace,pb=pf-S.portalDepth,top=SH+S.portalHeight;
- plane(-pl-L,WH,mWall,[(L-pl)/2,WH/2,pf],[0,0,0]);plane(Rr-pl+0.01,WH,mWall,[(Rr+pl)/2,WH/2,pf],[0,0,0]);
- plane(2*pl,WH-top,mWall,[0,(WH+top)/2,pf],[0,0,0]);
- box(-pl,-pw,SH,top,pb,pf,mPortal);box(pw,pl,SH,top,pb,pf,mPortal);box(-pl,pl,top,top+0.35,pb,pf,mBlack);
+ const L=W.left,Rr=W.right,back=W.back,pf=W.portalFace,WH=Math.max(...D.ceiling.map(c=>c[1]))+0.6;
+ plane(back-pf,WH,m.wall,[L,WH/2,(back+pf)/2],[0,Math.PI/2,0]);
+ plane(back-pf,WH,m.wall,[Rr,WH/2,(back+pf)/2],[0,-Math.PI/2,0]);
+ plane(Rr-L,WH,m.wall,[(L+Rr)/2,WH/2,back],[0,Math.PI,0]);
+ const pw=S.portalWidth/2,pl=pw+S.pillarWidth,pb=pf-S.portalDepth,top=SH+S.portalHeight;
+ if(-pl-L>0)plane(-pl-L,WH,m.wall,[(L-pl)/2,WH/2,pf],[0,0,0]);if(Rr-pl>0)plane(Rr-pl+0.01,WH,m.wall,[(Rr+pl)/2,WH/2,pf],[0,0,0]);
+ plane(2*pl,WH-top,m.wall,[0,(WH+top)/2,pf],[0,0,0]);
+ box(-pl,-pw,SH,top,pb,pf,m.portal);box(pw,pl,SH,top,pb,pf,m.portal);box(-pl,pl,top,top+0.35,pb,pf,m.black);
  // scena
- box(-S.apronWidth/2,S.apronWidth/2,0,SH,pf,0,mStage);box(-S.apronWidth/2,S.apronWidth/2,SH-0.03,SH,-0.03,0,mEdge);
- const sb=pb-S.depthBehindPortal,sw=S.width/2;box(-sw,sw,0,SH,sb,pb,mStage);
- plane(S.width,7,mBlack,[0,3.5,sb],[0,0,0]);plane(S.depthBehindPortal,7,mBlack,[-sw,3.5,(sb+pb)/2],[0,Math.PI/2,0]);plane(S.depthBehindPortal,7,mBlack,[sw,3.5,(sb+pb)/2],[0,-Math.PI/2,0]);
- plane(S.width,S.depthBehindPortal,mBlack,[0,7,(sb+pb)/2],[Math.PI/2,0,0]);
- plane(13.4,6,curtain(13.4),[0,SH+3,sb+0.25],[0,0,0]);
- [-3.3,-4.6,-5.9].forEach(z=>{plane(1.6,5.6,curtain(1.6),[-4.8,SH+2.8,z],[0,0,0]);plane(1.6,5.6,curtain(1.6),[4.8,SH+2.8,z],[0,0,0]);plane(12,1.1,curtain(12),[0,SH+5.0,z-0.05],[0,0,0])});
+ box(-S.apronWidth/2,S.apronWidth/2,0,SH,pf,0,m.stage);box(-S.apronWidth/2,S.apronWidth/2,SH-0.03,SH,-0.03,0,m.edge);
+ const sb=pb-S.depthBehindPortal,sw=S.width/2,HS=Math.max(7,top+1);box(-sw,sw,0,SH,sb,pb,m.stage);
+ plane(S.width,HS,m.black,[0,HS/2,sb],[0,0,0]);plane(S.depthBehindPortal,HS,m.black,[-sw,HS/2,(sb+pb)/2],[0,Math.PI/2,0]);plane(S.depthBehindPortal,HS,m.black,[sw,HS/2,(sb+pb)/2],[0,-Math.PI/2,0]);
+ plane(S.width,S.depthBehindPortal,m.black,[0,HS,(sb+pb)/2],[Math.PI/2,0,0]);
+ plane(S.width-0.77,6,curtain(S.width-0.77),[0,SH+3,sb+0.25],[0,0,0]);
+ for(let q=0;q<3;q++){const z=pb-0.57-q*1.3;if(z<sb+0.6)break;const lx=pw+0.815,bw=2*pw+4.03;
+  plane(1.6,5.6,curtain(1.6),[-lx,SH+2.8,z],[0,0,0]);plane(1.6,5.6,curtain(1.6),[lx,SH+2.8,z],[0,0,0]);plane(bw,1.1,curtain(bw),[0,SH+Math.min(5,S.portalHeight+0.4),z-0.05],[0,0,0])}
  // kratownica oświetleniowa za portalem
- const bar=(x0,y0,z0,x1,y1,z1,r)=>{const a=new T.Vector3(x0,y0,z0),b=new T.Vector3(x1,y1,z1),len=a.distanceTo(b),g=new T.Mesh(new T.CylinderGeometry(r,r,len,6),mMetal);g.position.copy(a).add(b).multiplyScalar(.5);g.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),b.clone().sub(a).normalize());scene.add(g)};
- const ty=SH+4.25,tz=pb-0.25;bar(-3.9,ty,tz,3.9,ty,tz,.025);bar(-3.9,ty+.3,tz,3.9,ty+.3,tz,.025);
- for(let x=-3.9;x<3.8;x+=.6){bar(x,ty,tz,x+.3,ty+.3,tz,.012);bar(x+.3,ty+.3,tz,x+.6,ty,tz,.012)}
- for(let x=-3;x<=3.01;x+=1.2){box(x-.1,x+.1,ty-.32,ty-.08,tz-.12,tz+.12,mBlack);box(x-.07,x+.07,ty-.3,ty-.16,tz+.121,tz+.13,mLed)}
- // sufit schodkowy z punktami świetlnymi
+ const ty=SH+S.portalHeight-0.35,tz=pb-0.25,tx=pw-0.085;bar(-tx,ty,tz,tx,ty,tz,.025);bar(-tx,ty+.3,tz,tx,ty+.3,tz,.025);
+ for(let x=-tx;x<tx-0.1;x+=.6){bar(x,ty,tz,x+.3,ty+.3,tz,.012);bar(x+.3,ty+.3,tz,x+.6,ty,tz,.012)}
+ const nl=Math.max(2,Math.floor((2*tx-1.2)/1.2)+1);
+ for(let q=0;q<nl;q++){const x=-(nl-1)*0.6+q*1.2;box(x-.1,x+.1,ty-.32,ty-.08,tz-.12,tz+.12,m.black);box(x-.07,x+.07,ty-.3,ty-.16,tz+.121,tz+.13,m.led)}
+ // sufit z punktami świetlnymi
  const lamps=[];
- HALL.ceiling.forEach(([z0,h],k)=>{const z1=k<HALL.ceiling.length-1?HALL.ceiling[k+1][0]:back;
-  ceil.push(plane(Rr-L,z1-z0,mCeil,[(L+Rr)/2,h,(z0+z1)/2],[Math.PI/2,0,0]));
-  if(k>0){const hp=HALL.ceiling[k-1][1];ceil.push(plane(Rr-L,h-hp,mCeil,[(L+Rr)/2,(h+hp)/2,z0],[0,0,0]))}
+ D.ceiling.forEach(([z0,h],k)=>{const z1=k<D.ceiling.length-1?D.ceiling[k+1][0]:back;
+  ceil.push(plane(Rr-L,z1-z0,m.ceil,[(L+Rr)/2,h,(z0+z1)/2],[Math.PI/2,0,0]));
+  if(k>0){const hp=D.ceiling[k-1][1];ceil.push(plane(Rr-L,Math.abs(h-hp),m.ceil,[(L+Rr)/2,(h+hp)/2,z0],[0,0,0]))}
   for(let x=L+1.2;x<Rr-0.8;x+=2.3)for(let z=z0+0.9;z<z1-0.4;z+=1.9)lamps.push([x,h-0.01,z]);});
- const mDown=new T.MeshBasicMaterial({color:"#fff4dd"}),dl=new T.InstancedMesh(new T.CircleGeometry(.075,14),mDown,lamps.length),o=new T.Object3D();
+ const dl=new T.InstancedMesh(new T.CircleGeometry(.075,14),m.down,lamps.length),o=new T.Object3D();
  lamps.forEach((p,i)=>{o.position.set(...p);o.rotation.set(Math.PI/2,0,0);o.updateMatrix();dl.setMatrixAt(i,o.matrix)});scene.add(dl);ceil.push(dl);
- // poręcz przejścia bocznego, statywy, drzwi
- const rx=HALL.sideWalk.x;
- HALL.tiers.forEach((y,j)=>{const z0=HALL.firstRiser+j;if(z0>HALL.sideWalk.toZ)return;bar(rx,y,z0+.05,rx,y+.95,z0+.05,.02);bar(rx,y+.95,z0+.05,rx,y+.95,Math.min(z0+1.05,HALL.sideWalk.toZ),.022)});
- HALL.lampStands.forEach(([x,z])=>{const j=Math.floor(z-HALL.firstRiser),y=j<0?0:HALL.tiers[j];bar(x,y,z,x,y+3.7,z,.035);
-  for(let k=0;k<3;k++){const yy=y+2.6+k*.45;box(x-.12,x+.12,yy-.11,yy+.11,z-.2,z+.05,mBlack);box(x-.08,x+.08,yy-.07,yy+.07,z-.21,z-.2,mDown)}});
- box(-.5,.5,HALL.tiers[15],HALL.tiers[15]+2.05,back-.04,back,M("#16163a"));box(-.22,.22,HALL.tiers[15]+2.2,HALL.tiers[15]+2.42,back-.04,back-.01,new T.MeshBasicMaterial({color:"#22c55e"}));
- const yb=HALL.tiers[15];box(-3.3,-1.45,yb+.72,yb+.76,back-.95,back-.25,M("#1b1c22"));box(-3.2,-1.55,yb,yb+.72,back-.6,back-.3,M("#111216"));box(-2.75,-2.1,yb+.76,yb+1.12,back-.62,back-.58,M("#0d0f18",{emissive:"#3a4b8f",emissiveIntensity:.6}));
+ // elementy właściwe dla tej sali (podesty, schody, balustrady, drzwi…)
+ V.decor({T,scene,box,bar,plane,M,m,D,SH,ceil});
  // fotele i widzowie (instancje)
- const N=seats.length,mk=(g,m)=>{const im=new T.InstancedMesh(g,m,N);scene.add(im);return im};
+ const N=seats.length,mk=(g,mat)=>{const im=new T.InstancedMesh(g,mat,N);scene.add(im);return im};
  const iSeat=mk(new T.BoxGeometry(.47,.07,.42),M("#ffffff",{roughness:.6})),iBack=mk(new T.BoxGeometry(.47,.52,.05),M("#ffffff",{roughness:.6})),iBase=mk(new T.BoxGeometry(.38,.38,.3),M("#1b1c22"));
  const iTorso=mk(new T.CapsuleGeometry(.17,.32,4,10),M("#ffffff",{roughness:.95})),iHead=mk(new T.SphereGeometry(.105,16,12),M("#ffffff",{roughness:.8}));
  const hair=["#2b1d16","#3b2a1f","#151112","#5a4632","#8d7f70","#c9b08a","#4a3b30"],cloth=["#25304f","#3c3c46","#5b2b2b","#2f3d33","#4a4a52","#6b5a44","#20232a","#7a7f8a","#5a5f88"];
- const birch=new T.Color("#cf9f66"),white=new T.Color("#ffffff");
- seats.forEach(s=>{const y=s.floor;
+ const white=new T.Color("#ffffff");
+ seats.forEach(s=>{const y=s.floor;s.c3=new T.Color(s.col);
   o.rotation.set(0,0,0);o.scale.set(1,1,1);
-  o.position.set(s.x,y+.43,s.zb-.27);o.updateMatrix();iSeat.setMatrixAt(s.i,o.matrix);iSeat.setColorAt(s.i,birch);
+  o.position.set(s.x,y+.43,s.zb-.27);o.updateMatrix();iSeat.setMatrixAt(s.i,o.matrix);iSeat.setColorAt(s.i,s.c3);
   o.position.set(s.x,y+.2,s.zb-.25);o.updateMatrix();iBase.setMatrixAt(s.i,o.matrix);
-  o.position.set(s.x,y+.72,s.zb-.05);o.rotation.set(-.16,0,0);o.updateMatrix();iBack.setMatrixAt(s.i,o.matrix);iBack.setColorAt(s.i,birch);
+  o.position.set(s.x,y+.72,s.zb-.05);o.rotation.set(-.16,0,0);o.updateMatrix();iBack.setMatrixAt(s.i,o.matrix);iBack.setColorAt(s.i,s.c3);
   iTorso.setColorAt(s.i,new T.Color(cloth[s.i*7%cloth.length]));iHead.setColorAt(s.i,new T.Color(hair[s.i*5%hair.length]));});
  function people(){
   seats.forEach(s=>{const show=s!==st.sel&&(st.people==="all"||(st.people==="sold"&&s.sold));const k=show?1:0;
    o.rotation.set(0,0,0);o.scale.set(1.15*k,1*k,.72*k);o.position.set(s.x,s.floor+.8,s.zb-.2);o.updateMatrix();iTorso.setMatrixAt(s.i,o.matrix);
    o.scale.set(k,1.12*k,1.05*k);o.position.set(s.x,s.ey+.02,s.zb-.24);o.updateMatrix();iHead.setMatrixAt(s.i,o.matrix);
-   iSeat.setColorAt(s.i,s===st.sel?white:birch);iBack.setColorAt(s.i,s===st.sel?white:birch);});
-  [iTorso,iHead].forEach(m=>m.instanceMatrix.needsUpdate=true);[iSeat,iBack].forEach(m=>m.instanceColor.needsUpdate=true);
+   iSeat.setColorAt(s.i,s===st.sel?white:s.c3);iBack.setColorAt(s.i,s===st.sel?white:s.c3);});
+  [iTorso,iHead].forEach(x=>x.instanceMatrix.needsUpdate=true);[iSeat,iBack].forEach(x=>x.instanceColor.needsUpdate=true);
  }
- [iTorso,iHead].forEach(m=>m.instanceColor.needsUpdate=true);
+ [iTorso,iHead].forEach(x=>x.instanceColor.needsUpdate=true);
  const marker=new T.Mesh(new T.CylinderGeometry(.06,.3,2.4,16,1,true),new T.MeshBasicMaterial({color:"#86a0ff",transparent:true,opacity:.75}));scene.add(marker);
  // światła
  scene.add(new T.AmbientLight("#9aa6ff",.16));
  const hemi=new T.HemisphereLight("#c9d0ff","#14141c",.18);scene.add(hemi);
- const house=[[0,5.4,3],[-3.5,6,9],[3,6.5,13],[0,7,17]].map(p=>{const l=new T.PointLight("#ffe6c4",0,16,1.4);l.position.set(...p);scene.add(l);return l});
- const spot=new T.SpotLight("#fff1dd",2.3,0,.5,.65,1);spot.position.set(0,7.3,5.5);spot.target.position.set(0,SH,-3.4);scene.add(spot,spot.target);
- const spot2=new T.SpotLight("#e9ecff",1.2,0,.28,.5,1);spot2.position.set(0,6.8,-2.6);spot2.target.position.set(0,SH,-4.6);scene.add(spot2,spot2.target);
- [[-5.2,5,-4],[5.2,5,-4]].forEach(p=>{const l=new T.PointLight("#3a4dff",2.2,13,1.2);l.position.set(...p);scene.add(l)});
- [[-6.6,4.5,1],[6,4.5,1]].forEach(p=>{const l=new T.PointLight("#3046ff",1.4,9,1.3);l.position.set(...p);scene.add(l)});
+ const LI=V.light;
+ const house=LI.house.map(p=>{const l=new T.PointLight("#ffe6c4",0,16,1.4);l.position.set(...p);scene.add(l);return l});
+ LI.spots.forEach(([p,t,c,i,a,pen])=>{const sp=new T.SpotLight(c,i,0,a,pen,1);sp.position.set(...p);sp.target.position.set(t[0],SH+t[1],t[2]);scene.add(sp,sp.target)});
+ LI.glow.forEach(([x,y,z,c,i,d,dec])=>{const l=new T.PointLight(c,i,d,dec);l.position.set(x,y,z);scene.add(l)});
  function lights(){house.forEach(l=>l.intensity=st.house?1.25:0);hemi.intensity=st.house?.55:.18}
  // kamera
- let anim=null,pending=false;const eye=new T.Vector3(),cur=new T.Vector3(),C=new T.Vector3(-.4,1.2,6.5);
- function baseDir(s){const dx=0-s.ex,dy=SH+1.35-s.ey,dz=-2.6-s.ez;return{yaw:Math.atan2(dx,-dz),pitch:Math.atan2(dy,Math.hypot(dx,dz))}}
+ let anim=null,pending=false,dead=false;const eye=new T.Vector3(),cur=new T.Vector3(),OC=new T.Vector3(...V.over.c);
+ function baseDir(s){const t=V.look.target,dx=t[0]-s.ex,dy=SH+t[1]-s.ey,dz=t[2]-s.ez;return{yaw:Math.atan2(dx,-dz),pitch:Math.atan2(dy,Math.hypot(dx,dz))}}
  function aim(){
   const s=st.sel,b=baseDir(s);
   if(st.top){
-   const r=st.orad;cam.position.set(C.x+Math.sin(st.oyaw)*Math.cos(st.oel)*r,C.y+Math.sin(st.oel)*r,C.z+Math.cos(st.oyaw)*Math.cos(st.oel)*r);cam.lookAt(C);
-   marker.visible=true;marker.position.set(s.x,s.floor+2.1,s.zb-.25);ceil.forEach(m=>m.visible=false);
+   const r=st.orad;cam.position.set(OC.x+Math.sin(st.oyaw)*Math.cos(st.oel)*r,OC.y+Math.sin(st.oel)*r,OC.z+Math.cos(st.oyaw)*Math.cos(st.oel)*r);cam.lookAt(OC);
+   marker.visible=true;marker.position.set(s.x,s.floor+2.1,s.zb-.25);ceil.forEach(x=>x.visible=false);
   }else{
    cam.position.copy(cur);const y=b.yaw+st.yawOff,p=b.pitch+st.pitchOff;st.yaw=y;
-   cam.lookAt(cur.x+Math.sin(y)*Math.cos(p),cur.y+Math.sin(p),cur.z-Math.cos(y)*Math.cos(p));marker.visible=false;ceil.forEach(m=>m.visible=true);
+   cam.lookAt(cur.x+Math.sin(y)*Math.cos(p),cur.y+Math.sin(p),cur.z-Math.cos(y)*Math.cos(p));marker.visible=false;ceil.forEach(x=>x.visible=true);
   }
   const w=view.clientWidth,h=view.clientHeight,asp=w/h;cam.aspect=asp;
   const hf=st.top?60:hfov();cam.fov=Math.min(st.top?50:80,2*Math.atan(Math.tan(hf*Math.PI/360)/asp)*180/Math.PI);cam.updateProjectionMatrix();
  }
- function frame(t){pending=false;
+ function frame(t){pending=false;if(dead)return;
   if(anim){const k=Math.min(1,(t-anim.t0)/650),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;cur.lerpVectors(anim.a,anim.b,e);if(k<1)req();else anim=null}
   aim();renderer.render(scene,cam);drawCone();
  }
- function req(){if(!pending){pending=true;requestAnimationFrame(frame)}}
+ function req(){if(!pending&&!dead){pending=true;requestAnimationFrame(frame)}}
  function goTo(s,instant){eye.set(s.ex,s.ey,s.ez);st.yawOff=0;st.pitchOff=0;
   if(instant||matchMedia("(prefers-reduced-motion: reduce)").matches||st.top){cur.copy(eye);anim=null}else anim={a:cur.clone(),b:eye.clone(),t0:performance.now()};
   people();req();}
@@ -481,19 +655,40 @@ function build3D(){
  const end=()=>{drag=null};cv.addEventListener("pointerup",end);cv.addEventListener("pointercancel",end);
  cv.addEventListener("dblclick",()=>{st.yawOff=0;st.pitchOff=0;req()});
  cv.addEventListener("wheel",e=>{if(!st.top)return;e.preventDefault();st.orad=Math.max(12,Math.min(42,st.orad*(1+e.deltaY*.001)));req()},{passive:false});
+ function destroy(){dead=true;ro.disconnect();scene.traverse(x=>{if(x.geometry)x.geometry.dispose();if(x.material)[].concat(x.material).forEach(q=>{if(q.map)q.map.dispose();q.dispose()})});renderer.dispose();renderer.forceContextLoss();cv.remove()}
  st.yawOff=0;st.pitchOff=0;cur.set(st.sel.ex,st.sel.ey,st.sel.ez);
  lights();people();
- $("msg").remove();
- R={goTo,req,people,lights};
+ const el=$("msg");if(el)el.remove();
+ const api={goTo,req,people,lights,destroy};
+ return api;
 }
 
-/* ---------- Sterowanie ---------- */
-function select(s,instant){st.sel=s;paintMap();paintStub();if(R)R.goTo(s,instant);try{history.replaceState(null,"","#"+s.id)}catch(e){}}
+/* ================= Sala i sterowanie ================= */
+function setVenue(key,seatId){
+ V=VENUES[key];
+ seats=V.seats().map((s,i)=>Object.assign(s,{i,id:`r${s.key}-m${s.n}`,ex:s.x,ey:s.floor+EYE,ez:s.zb-0.28}));
+ nRows=Math.max(...seats.map(s=>s.r));
+ seats.forEach(s=>s.m=metrics(s));
+ let rs=11;const rnd=()=>(rs=rs*16807%2147483647)/2147483647;
+ seats.forEach(s=>{s.sold=rnd()<({A:.62,B:.4,C:.18})[s.m.zone]});
+ st.sel=seats.find(s=>s.id===seatId)||seats.find(s=>s.id===V.def)||seats[0];st.sel.sold=false;
+ st.oyaw=V.over.yaw;st.oel=V.over.el;st.orad=V.over.rad;
+ paintNotes();drawPlan();
+ if(R){R.destroy();R=null}
+ if(window.THREE)R=build3D();else msg("Nie udało się wczytać biblioteki 3D. Plan sali i ocena miejsc działają dalej.");
+ select(st.sel,true);
+}
+function select(s,instant){st.sel=s;paintMap();paintStub();if(R)R.goTo(s,instant);try{history.replaceState(null,"",`#${V.key}/${s.id}`)}catch(e){}}
 function step(dr,dn){
  const s=st.sel;
- if(dn){const row=byRow(s.r),n=row.find(q=>q.n===s.n+dn);if(n)select(n);return}
+ if(dn){const row=byRow(s.r).sort((a,b)=>a.x-b.x),i=row.indexOf(s),n=row[i+dn];if(n)select(n);return}
  const row=byRow(s.r+dr);if(!row.length)return;
  select(row.reduce((a,b)=>Math.abs(b.x-s.x)<Math.abs(a.x-s.x)?b:a));
+}
+function parseHash(){const h=decodeURIComponent((location.hash||"").slice(1));
+ if(h.includes("/")){const[k,id]=h.split("/");return{k:VENUES[k]?k:null,id}}
+ if(VENUES[h])return{k:h,id:null};
+ return{k:null,id:h};
 }
 $("nL").onclick=()=>step(0,-1);$("nR").onclick=()=>step(0,1);$("nU").onclick=()=>step(-1,0);$("nD").onclick=()=>step(1,0);
 const keys=e=>{const k={ArrowLeft:[0,-1],ArrowRight:[0,1],ArrowUp:[-1,0],ArrowDown:[1,0]}[e.key];if(k){e.preventDefault();step(...k)}};
@@ -504,10 +699,13 @@ segp.forEach(([id,v])=>$(id).onclick=()=>{st.people=v;segp.forEach(([j,w])=>$(j)
 $("bHouse").onclick=()=>{st.house=!st.house;$("bHouse").setAttribute("aria-pressed",st.house);if(R){R.lights();R.req()}};
 $("bZoom").onclick=()=>{st.zoom=!st.zoom;$("bZoom").setAttribute("aria-pressed",st.zoom);paintMap();if(R)R.req()};
 $("bTop").onclick=()=>{st.top=!st.top;$("bTop").setAttribute("aria-pressed",st.top);$("hint").textContent=st.top?"Przeciągnij, aby obrócić salę. Kółko myszy przybliża.":"Przeciągnij, aby się rozejrzeć. Dwuklik wraca do sceny.";paintMap();if(R)R.req()};
-addEventListener("hashchange",()=>{const s=fromHash();if(s&&s!==st.sel)select(s)});
+document.querySelectorAll(".venues button").forEach(b=>b.onclick=()=>{if(b.dataset.v!==V.key)setVenue(b.dataset.v)});
+addEventListener("hashchange",()=>{const{k,id}=parseHash(),key=k||"gliwicka";
+ if(key!==V.key){setVenue(key,id);return}
+ const s=seats.find(q=>q.id===id);if(s&&s!==st.sel)select(s)});
 
-paintMap();paintStub();
-if(window.THREE)build3D();else $("msg").textContent="Nie udało się wczytać biblioteki 3D. Plan sali i ocena miejsc działają dalej.";
+const h0=parseHash();
+setVenue(h0.k||"gliwicka",h0.id);
 }
 </script>
 </body>
