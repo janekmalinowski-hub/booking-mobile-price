@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Widok z miejsca</title>
-<meta name="claude:search" content="Interaktywny prototyp funkcji widok z miejsca dla bileterii: plan sali teatralnej Scena Gliwicka 120 z 275 fotelami i model 3D zbudowany z rysunków technicznych. Klikasz fotel na planie i widzisz scenę z wysokości oczu widza, z głowami osób siedzących przed tobą, oceną widoczności i proponowaną strefą cenową. Ciemnogranatowe wnętrze teatru, jasne drewniane fotele, przypomina wybór miejsc w systemach sprzedaży biletów.">
+<meta name="claude:search" content="Interaktywny prototyp funkcji widok z miejsca dla bileterii: plan sali teatralnej Scena Gliwicka 120 z 287 miejscami w 17 rzędach i model 3D zbudowany z rysunków technicznych. Klikasz fotel na planie i widzisz scenę z wysokości oczu widza, z głowami osób siedzących przed tobą, oceną widoczności i proponowaną strefą cenową. Ciemnogranatowe wnętrze teatru, jasne drewniane fotele, przypomina wybór miejsc w systemach sprzedaży biletów.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
@@ -101,11 +101,11 @@ pre{overflow:auto;max-height:340px;font-size:13px;background:#05071a;padding:12p
 <header class="wrap top">
  <div>
   <h1>widok z miejsca:</h1>
-  <p>Scena Gliwicka 120 w Katowicach. Model sali zbudowany z jej rysunków technicznych: wybierz fotel na planie, a zobaczysz scenę z wysokości oczu widza, razem z głowami osób siedzących przed nim.</p>
+  <p>Scena Gliwicka 120 w Katowicach. Model sali zbudowany z jej rysunków technicznych i planu widowni z bileterii: wybierz fotel na planie, a zobaczysz scenę z wysokości oczu widza, razem z głowami osób siedzących przed nim.</p>
  </div>
  <div class="figs" aria-label="Sala w liczbach">
-  <div><b>16</b><span>rzędów</span></div>
-  <div><b>275</b><span>foteli na rysunku</span></div>
+  <div><b>17</b><span>rzędów</span></div>
+  <div><b>287</b><span>miejsc</span></div>
   <div><b>28 cm</b><span>wzniesienia na rząd</span></div>
  </div>
 </header>
@@ -114,7 +114,7 @@ pre{overflow:auto;max-height:340px;font-size:13px;background:#05071a;padding:12p
  <section class="view" id="view" tabindex="0" aria-label="Widok 3D z wybranego miejsca. Strzałki zmieniają miejsce.">
   <div class="msg" id="msg">Ładowanie modelu 3D sali…</div>
   <div class="ov tl">
-   <div class="tag" id="vtag">Rząd 8, miejsce 6</div>
+   <div class="tag" id="vtag">Rząd VIII, miejsce 6</div>
    <div style="display:flex;gap:8px;flex-wrap:wrap">
     <button class="btn" id="bZoom" aria-pressed="false">Lornetka</button>
     <button class="btn" id="bTop" aria-pressed="false">Widok z góry</button>
@@ -142,13 +142,13 @@ pre{overflow:auto;max-height:340px;font-size:13px;background:#05071a;padding:12p
      <button id="mVis" aria-pressed="false">Widoczność</button>
     </div>
    </div>
-   <svg id="map" viewBox="-86 -34 162 227" role="img" aria-label="Plan sali z fotelami. Kliknij fotel, aby zobaczyć widok." tabindex="0"></svg>
+   <svg id="map" viewBox="-91 -34 172 227" role="img" aria-label="Plan sali z fotelami. Kliknij fotel, aby zobaczyć widok." tabindex="0"></svg>
    <div class="legend" id="legend"></div>
   </div>
 
   <div class="stub" aria-live="polite">
    <div class="seat">
-    <div><span>Rząd</span><b id="sRow">8</b></div>
+    <div><span>Rząd</span><b id="sRow">VIII</b></div>
     <div><span>Miejsce</span><b id="sNum">6</b></div>
     <div class="zone"><span id="sZoneL">Strefa</span><b id="sPrice">89 zł</b></div>
    </div>
@@ -168,7 +168,7 @@ pre{overflow:auto;max-height:340px;font-size:13px;background:#05071a;padding:12p
     <button id="nD" aria-label="Rząd dalej od sceny"><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></button>
     <button id="nR" aria-label="Miejsce w prawo"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
    </div>
-   <p class="small">Ceny, sprzedane miejsca i numeracja foteli są przykładowe.</p>
+   <p class="small">Numeracja jak w bileterii. Ceny i sprzedane miejsca są przykładowe.</p>
   </div>
  </aside>
 </main>
@@ -176,7 +176,7 @@ pre{overflow:auto;max-height:340px;font-size:13px;background:#05071a;padding:12p
 <section class="wrap notes">
  <div>
   <h2>z czego jest ten model:</h2>
-  <p>Wszystkie wymiary pochodzą z rzutu sali (1:150), przekroju (1:150), rzutu sceny (1:100) i widoków sceny (1:50), opublikowanych na <a href="https://www.scenagliwicka120.pl/wynajem/">stronie wynajmu Sceny Gliwicka 120</a>. Położenie każdego fotela odczytałem z rzutu, a wysokość rzędów ze schodkowego przekroju widowni.</p>
+  <p>Wszystkie wymiary pochodzą z rzutu sali (1:150), przekroju (1:150), rzutu sceny (1:100) i widoków sceny (1:50), opublikowanych na <a href="https://www.scenagliwicka120.pl/wynajem/">stronie wynajmu Sceny Gliwicka 120</a>. Liczba miejsc i numeracja pochodzą z planu widowni w bileterii: 287 miejsc w rzędach I–XVII. Położenie foteli odczytałem z rzutu, a wysokość rzędów ze schodkowego przekroju. Zdjęcie widowni ze sceny zgadza się z przekrojem: każdy kolejny rząd stoi wyżej od poprzedniego.</p>
   <div class="scroll">
    <table>
     <thead><tr><th>Element</th><th>Wartość</th><th>Źródło</th></tr></thead>
@@ -190,12 +190,11 @@ pre{overflow:auto;max-height:340px;font-size:13px;background:#05071a;padding:12p
    <li>Oczy widza 1,15 m nad podłogą rzędu, czubek głowy 12 cm wyżej.</li>
    <li>Ocena widoku liczona dla pełnej sali: linia wzroku do stóp aktora stojącego 1 m za krawędzią sceny. Fotele stoją jeden za drugim, jak na rysunku, więc głowa z przodu jest dokładnie na linii wzroku.</li>
    <li>Strefa A: linia wzroku co najmniej 6 cm nad oczami osoby z przodu, dobra odległość i mały kąt. Strefa C: głowa z przodu zasłania, skrajny kąt z boku albo duża odległość.</li>
-   <li>Numeracja przykładowa: od lewej, patrząc na scenę. Prawdziwą trzeba przenieść z bileterii.</li>
+   <li>Numeracja jak w bileterii: rzędy od I przy scenie do XVII, miejsca od lewej strony patrząc na scenę, przez oba bloki. Rząd XVII ma 9 miejsc tylko w prawym bloku, na tylnym podeście; po lewej stoi tam stół realizatora.</li>
   </ul>
   <h3>Do sprawdzenia na miejscu</h3>
   <ul>
-   <li>Różnica liczby miejsc: na rysunku 275 foteli, strona sali podaje 287.</li>
-   <li>Pierwszy stopień widowni ma na przekroju tylko 11 cm, więc rząd 2 wypada w modelu najsłabiej. Warto to zmierzyć.</li>
+   <li>Pierwszy stopień: na przekroju i na zdjęciu rząd II jest tylko jeden niski stopień (ok. 11 cm) wyżej od rzędu I, dalej po ok. 28 cm na rząd. Przez to rząd II wypada w modelu najsłabiej. Warto zmierzyć dalmierzem.</li>
    <li>Wysokość kilku stopni dalmierzem i 3–5 zdjęć z zapisanych miejsc do porównania z widokiem z modelu.</li>
   </ul>
  </div>
@@ -218,7 +217,8 @@ const HALL={
  firstRiser:2.51,bay:1.0,
  tiers:[0.11,0.39,0.68,0.96,1.24,1.52,1.81,2.09,2.37,2.65,2.94,3.22,3.5,3.79,4.07,4.35],
  seatPitch:0.548,aisleSeatLeft:-1.27,aisleSeatRight:1.47,
- rows:[[8,7],[8,9],[8,7],[8,8],[8,8],[8,9],[8,8],[8,8],[8,8],[8,9],[8,9],[11,8],[11,9],[11,9],[11,9],[11,7]],
+ /* liczba miejsc [lewy blok, prawy blok] w rzędach I–XVII, wg planu widowni z bileterii */
+ rows:[[8,8],[8,9],[8,8],[8,8],[8,8],[8,9],[8,8],[8,8],[8,8],[8,9],[8,9],[11,8],[11,9],[11,9],[11,9],[11,8],[0,9]],
  sideWalk:{x:-5.54,toZ:12.5},
  lampStands:[[5.9,2.25],[6.05,7.9],[-6.95,2.25],[-7.05,7.9]]
 };
@@ -235,6 +235,7 @@ HALL.rows.forEach(([nl,nr],i)=>{
  xs.forEach((x,j)=>seats.push({i:seats.length,id:`r${r}-m${j+1}`,r,n:j+1,x,floor,zb,ex:x,ey:floor+EYE,ez:zb-0.28}));
 });
 const byRow=r=>seats.filter(s=>s.r===r);
+const roman=n=>{let o="";for(const[v,c]of[[10,"X"],[9,"IX"],[5,"V"],[4,"IV"],[1,"I"]])while(n>=v){o+=c;n-=v}return o};
 
 /* ---------- Widoczność ---------- */
 /* Linia wzroku do stóp aktora 1 m za krawędzią sceny, na wprost fotela (w granicach portalu).
@@ -287,7 +288,7 @@ const u=v=>+(v*10).toFixed(1);
  h+=`<text x="0" y="-9" text-anchor="middle" style="font-size:7px;fill:#eef0ff">scena</text>`;
  h+=`<rect x="${u(W.left)}" y="${u(HALL.firstRiser)}" width="${u(HALL.sideWalk.x-W.left-.12)}" height="${u(HALL.sideWalk.toZ-HALL.firstRiser)}" fill="url(#hatch)"/>`;
  for(let j=0;j<=16;j++){const z=HALL.firstRiser+j;h+=`<line x1="${u(W.left)}" x2="${u(W.right)}" y1="${u(z)}" y2="${u(z)}" stroke="#1a2260" stroke-width=".5"/>`}
- for(let r=1;r<=16;r++){const s=byRow(r)[0],y=u(s.zb-.22)+2;h+=`<text x="-80.5" y="${y}" text-anchor="middle">${r}</text><text x="70" y="${y}" text-anchor="middle">${r}</text>`}
+ for(let r=1;r<=HALL.rows.length;r++){const s=byRow(r)[0],y=u(s.zb-.22)+2;h+=`<text x="-74.5" y="${y}" text-anchor="end">${roman(r)}</text><text x="64" y="${y}" text-anchor="start">${roman(r)}</text>`}
  h+=`<path id="cone" fill="#4f63ff" fill-opacity=".28" stroke="#86a0ff" stroke-width=".5"/>`;
  h+=seats.map(s=>`<rect class="st" data-i="${s.i}" x="${u(s.x-.23)}" y="${u(s.zb-.42)}" width="4.6" height="4" rx=".9"/>`).join("");
  h+=`<rect id="selr" width="6.4" height="5.8" rx="1.4" fill="none" stroke="#fff" stroke-width="1.1"/>`;
@@ -326,7 +327,7 @@ const $=id=>document.getElementById(id);
 function side(a){return Math.abs(a)<2?"na osi sceny":`${fmt(Math.abs(a),0)}° na ${a<0?"lewo":"prawo"}`}
 function paintStub(){
  const s=st.sel,m=s.m;
- $("sRow").textContent=s.r;$("sNum").textContent=s.n;
+ $("sRow").textContent=roman(s.r);$("sNum").textContent=s.n;
  $("sZoneL").textContent=`Strefa ${m.zone}`;$("sPrice").textContent=`${PRICE[m.zone]} zł`;
  $("mZone").innerHTML=`<span class="zbadge" style="background:${ZCOL[m.zone]}">${m.zone}</span> ${ZTXT[m.zone]}`;
  $("mStat").textContent=s.sold?"sprzedane (podgląd widoku)":"wolne";
@@ -336,14 +337,14 @@ function paintStub(){
  const c=m.c*100;
  $("mC").textContent=m.c===Infinity?"nikt przed tobą nie siedzi":c>=12?`nie zasłania, linia wzroku ${fmt(c,0)} cm nad jej oczami`:c>=6?`widać ponad nią lub obok niej (zapas ${fmt(c,0)} cm)`:c>=0?`trzeba patrzeć obok niej (zapas ${fmt(c,0)} cm)`:"zasłania środek sceny";
  $("mWide").textContent=`otwór sceny zajmuje ${fmt(m.wide,0)}° szerokości`;
- $("vtag").textContent=`Rząd ${s.r}, miejsce ${s.n}`;
+ $("vtag").textContent=`Rząd ${roman(s.r)}, miejsce ${s.n}`;
 }
 
 /* ---------- Tabela wymiarów i JSON ---------- */
 $("dims").innerHTML=[
- ["Widownia","16 rzędów, 275 foteli (2 bloki, przejście środkowe ze stopniami)","rzut 1:150"],
- ["Rozstaw rzędów","1,00 m, ostatni podest 1,37 m","rzut 1:150"],
- ["Wzniesienie rzędów","równe stopnie ok. 28 cm, pierwszy 11 cm, 4,35 m łącznie","przekrój 1:150"],
+ ["Widownia","17 rzędów (I–XVII), 287 miejsc, 2 bloki z przejściem środkowym ze stopniami","plan widowni z bileterii"],
+ ["Rozstaw rzędów","1,00 m, tylny podest 1,37 m (rząd XVII i stół realizatora)","rzut 1:150, zdjęcie sali"],
+ ["Wzniesienie rzędów","pierwszy stopień 11 cm, dalej ok. 28 cm na rząd, 4,35 m łącznie","przekrój 1:150, zdjęcie sali"],
  ["Rozstaw foteli","ok. 55 cm","rzut 1:150"],
  ["Scena nad podłogą","65 cm","widok z boku 1:50"],
  ["Otwór sceniczny","7,97 × 4,60 m","widok z przodu 1:50"],
@@ -416,6 +417,7 @@ function build3D(){
  HALL.lampStands.forEach(([x,z])=>{const j=Math.floor(z-HALL.firstRiser),y=j<0?0:HALL.tiers[j];bar(x,y,z,x,y+3.7,z,.035);
   for(let k=0;k<3;k++){const yy=y+2.6+k*.45;box(x-.12,x+.12,yy-.11,yy+.11,z-.2,z+.05,mBlack);box(x-.08,x+.08,yy-.07,yy+.07,z-.21,z-.2,mDown)}});
  box(-.5,.5,HALL.tiers[15],HALL.tiers[15]+2.05,back-.04,back,M("#16163a"));box(-.22,.22,HALL.tiers[15]+2.2,HALL.tiers[15]+2.42,back-.04,back-.01,new T.MeshBasicMaterial({color:"#22c55e"}));
+ const yb=HALL.tiers[15];box(-3.3,-1.45,yb+.72,yb+.76,back-.95,back-.25,M("#1b1c22"));box(-3.2,-1.55,yb,yb+.72,back-.6,back-.3,M("#111216"));box(-2.75,-2.1,yb+.76,yb+1.12,back-.62,back-.58,M("#0d0f18",{emissive:"#3a4b8f",emissiveIntensity:.6}));
  // fotele i widzowie (instancje)
  const N=seats.length,mk=(g,m)=>{const im=new T.InstancedMesh(g,m,N);scene.add(im);return im};
  const iSeat=mk(new T.BoxGeometry(.47,.07,.42),M("#ffffff",{roughness:.6})),iBack=mk(new T.BoxGeometry(.47,.52,.05),M("#ffffff",{roughness:.6})),iBase=mk(new T.BoxGeometry(.38,.38,.3),M("#1b1c22"));
