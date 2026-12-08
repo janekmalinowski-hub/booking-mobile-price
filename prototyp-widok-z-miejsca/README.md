@@ -61,7 +61,7 @@ widokZMiejsca.ustawStanMiejsc(lista, {sala: "bielszowice", animuj: true});
 - Działa w widoku z miejsca i w widoku z góry. Idący to osobne instancje (`InstancedMesh`), więc koszt jest stały. Gdy nikt nie idzie, strona nic nie rysuje; gdy ruszają się tylko idący, rysuje ok. 30 klatek na sekundę.
 - `wejsciaWToku()`: ile osób jest jeszcze w drodze albo w kolejce.
 
-**Moneta i „ka-ching”.** Gdy widz usiądzie, nad jego głową wyskakuje kręcąca się złota moneta i znika z iskierkami (ok. 1,2 s), a strona gra dźwięk kasy „ka-ching”. Moneta to prosty model w 3D, a dźwięk powstaje w przeglądarce (Web Audio): stuk szuflady i dzwonek, z lekko zmienianą wysokością, bez plików i bez cudzych nagrań. Kilka monet w odstępie poniżej 0,14 s daje jeden dźwięk.
+**Moneta i „ka-ching”.** Gdy widz usiądzie, nad jego głową wyskakuje kręcąca się złota moneta i znika z iskierkami (ok. 1,2 s), a strona gra dźwięk kasy „ka-ching”. Moneta to prosty model w 3D, a dźwięk powstaje w przeglądarce (Web Audio), bez plików i bez cudzych nagrań. Brzmi jak stara mechaniczna kasa: stuk klawisza i zapadki, mosiężny dzwonek i wysuwana szuflada z brzękiem monet; wysokość zmienia się lekko przy każdym odtworzeniu. Kilka monet w odstępie poniżej 0,25 s daje jeden dźwięk.
 
 ```js
 widokZMiejsca.ustawStanMiejsc(lista, {animuj: true});                  // moneta i dźwięk (domyślnie)
@@ -77,9 +77,9 @@ widokZMiejsca.dzwiek(false);   // wycisza (dzwiek(true) włącza z powrotem)
 
 **Symulacja wejść.** Przycisk „Symulacja wejść” w widoku 3D pokazuje animację bez skanera. Bilety biorą się z przykładowej sprzedaży, a widzowie wchodzą po kolei, co 1–3 s, czasem po kilka osób naraz. Drugie kliknięcie zatrzymuje symulację; zatrzymuje ją też zmiana sali.
 
-Trasy są w danych sali (`VENUES[klucz].ruch`): dla każdego sektora lista przejść `{x, start: [[x, y, z], …], brzeg?}`. `start` to droga od drzwi do początku przejścia; dalej trasa schodzi albo wchodzi przejściem `x` przez kolejne rzędy. Widz wybiera przejście najbliższe swojemu miejscu. Drzwi i przejścia są oszacowane (lista „Do sprawdzenia na miejscu”):
+Trasy są w danych sali (`VENUES[klucz].ruch`): dla każdego sektora lista przejść `{x, start: [[x, y, z], …], brzeg?, rzedy?}`. `start` to droga od drzwi do początku przejścia; dalej trasa schodzi albo wchodzi przejściem `x` przez kolejne rzędy. Widz wybiera przejście najbliższe swojemu miejscu. Drzwi i przejścia są oszacowane (lista „Do sprawdzenia na miejscu”):
 
-- Gliwicka 120: drzwi pośrodku tylnej ściany, przejście środkowe ze stopniami.
+- Gliwicka 120: drzwi w lewej ścianie przy scenie, na dolnym końcu korytarza wzdłuż lewej ściany. Korytarz to pochylnia bez stopni (wg informacji od bileterii i zdjęcia sali), kończy się na poziomie rzędu XII. Do rzędów idzie się przez posadzkę przed sceną i przejściem środkowym ze stopniami; lewy blok rzędu XII idzie pochylnią. Drzwi pośrodku tylnej ściany prowadzą do garderoby, więc nikt nimi nie wchodzi. Przejście z opcją `rzedy: ["12"]` obsługuje tylko podane rzędy.
 - Resursa: wejście przejściem pod amfiteatrem od tyłu sali; parter idzie przejściem środkowym, amfiteatr bocznymi schodami od parteru.
 - DK Bielszowice: parter wchodzi drzwiami w tylnych narożnikach (na poziomie podwyższenia) i przejściami przy ścianach bocznych, balkon drzwiami w tylnych narożnikach balkonu. Balustrada podwyższenia ma w modelu przerwy przy ścianach, tam gdzie schodzi się na parter.
 
@@ -143,5 +143,5 @@ Najważniejsze wymiary: scena ok. 0,87 m (6 stopni przez całą szerokość), rz
 - Resursa: jeden pomiar dalmierzem (np. krawędź sceny – front amfiteatru, w modelu ok. 10 m) potwierdzi albo przeskaluje cały model. Do tego wysokość pierwszego podestu i stopni amfiteatru oraz kierunek numeracji miejsc.
 - Na parterze Resursy wszystkie miejsca wychodzą w strefie C: podłoga jest płaska, więc głowa z przodu zasłania dół sceny. To zgodne z geometrią, ale warto porównać z kilkoma zdjęciami z foteli.
 - DK Bielszowice: wysokość sceny (w modelu ok. 87 cm), wysokość podwyższenia i przodu balkonu, odstęp między rzędami parteru i kierunek numeracji miejsc. Parter jest płaski, więc większość miejsc parteru wychodzi w strefie C.
-- Wejścia do animacji wejść (wszystkie trzy sale są oszacowane): którymi drzwiami widzowie naprawdę wchodzą i którymi przejściami idą. Gliwicka 120: czy poza drzwiami pośrodku tylnej ściany wchodzi się też z przodu sali. Resursa: czy amfiteatr ma też wejścia od góry. DK Bielszowice: gdzie są drzwi na parter i na balkon i czy przy ścianach parteru jest przejście (w modelu skrajne krzesła stoją ok. 20–50 cm od ściany).
+- Wejścia do animacji wejść: którymi drzwiami widzowie naprawdę wchodzą i którymi przejściami idą. Gliwicka 120 (wejście poprawione wg informacji od bileterii): czy drzwi po prawej przy scenie też są wejściem dla widzów, na jakiej wysokości kończy się pochylnia i czy z jej końca wchodzi się tylko do rzędu XII. Resursa: czy amfiteatr ma też wejścia od góry. DK Bielszowice: gdzie są drzwi na parter i na balkon i czy przy ścianach parteru jest przejście (w modelu skrajne krzesła stoją ok. 20–50 cm od ściany).
 - We wszystkich salach: 3–5 zdjęć z zapisanych miejsc do porównania z widokiem z modelu.

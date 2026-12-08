@@ -239,11 +239,15 @@ VENUES.gliwicka={
   seatPitch:0.548,aisleSeatLeft:-1.27,aisleSeatRight:1.47,
   /* liczba miejsc [lewy blok, prawy blok] w rzędach I–XVII, wg planu widowni z bileterii */
   rows:[[8,8],[8,9],[8,8],[8,8],[8,8],[8,9],[8,8],[8,8],[8,8],[8,9],[8,9],[11,8],[11,9],[11,9],[11,9],[11,8],[0,9]],
-  sideWalk:{x:-5.54,toZ:12.5},
+  /* korytarz wzdłuż lewej ściany: pochylnia bez stopni, od posadzki przy scenie do poziomu rzędu XII; na jej dolnym końcu drzwi wejściowe na salę */
+  sideWalk:{x:-5.54,toZ:12.51,top:2.94},
+  door:{z0:0.05,z1:2.05},
   lampStands:[[5.9,2.25],[6.05,7.9],[-6.95,2.25],[-7.05,7.9]]
  },
- /* wejścia (animacja wejść): trasy od drzwi do początku przejścia; x = oś przejścia. Drzwi pośrodku tylnej ściany, przejście środkowe ze stopniami */
- ruch:{parter:[{x:0.1,start:[[0.1,4.35,18.75]]}]},
+ /* wejścia (animacja wejść): drzwi w lewej ścianie przy scenie, na dolnym końcu pochylni. Do rzędów idzie się przez posadzkę przed sceną i przejściem
+    środkowym ze stopniami; do lewego bloku rzędu XII pochylnią (kończy się na jego poziomie). Drzwi z tyłu sali prowadzą do garderoby. */
+ ruch:{parter:[{x:0.1,start:[[-6.9,0,1.05],[-5.4,0,1.25],[0.1,0,1.6]]},
+  {x:-6.4,rzedy:["12"],start:[[-6.9,0,1.05],[-6.4,0,2.0],[-6.4,0,2.51],[-6.4,2.94,12.51]]}]},
  look:{target:[0,1.35,-2.6],halfX:3.5},
  over:{c:[-.4,1.2,6.5],yaw:.55,el:.95,rad:30},
  pillar:{color:"#2a3cff",emissive:"#1f30ff",glow:.55},
@@ -260,17 +264,22 @@ VENUES.gliwicka={
   });return o},
  plan(u){const D=this.data,W=D.walls;
   let h=`<rect x="${u(W.left)}" y="${u(D.firstRiser)}" width="${u(D.sideWalk.x-W.left-.12)}" height="${u(D.sideWalk.toZ-D.firstRiser)}" fill="url(#hatch)"/>`;
+  h+=`<line x1="${u(W.left)}" x2="${u(W.left)}" y1="${u(D.door.z0)}" y2="${u(D.door.z1)}" stroke="#8fa2ff" stroke-width="2"/><text x="${u(W.left)+3}" y="${u((D.door.z0+D.door.z1)/2)+2}" style="font-size:5px">wejście</text>`;
   for(let j=0;j<=16;j++){const z=D.firstRiser+j;h+=`<line x1="${u(W.left)}" x2="${u(W.right)}" y1="${u(z)}" y2="${u(z)}" stroke="#1a2260" stroke-width=".5"/>`}
   return h},
- decor(k){const{box,bar,M,m,D}=k,W=D.walls,L=W.left,Rr=W.right,back=W.back,A0=-0.97,A1=1.17;
+ decor(k){const{T,scene,box,bar,M,m,D}=k,W=D.walls,L=W.left,Rr=W.right,back=W.back,A0=-0.97,A1=1.17,SW=D.sideWalk,rx=SW.x,rampY=z=>Math.max(0,Math.min(1,(z-D.firstRiser)/(SW.toZ-D.firstRiser)))*SW.top;
   // posadzka przed widownią, podesty rzędów, półstopnie w przejściu z listwami LED
   box(L,Rr,-0.2,0,W.portalFace,D.firstRiser,m.floor);
-  D.tiers.forEach((y,j)=>{const z0=D.firstRiser+j,z1=j===15?back:z0+1;box(L,Rr,0,y,z0,z1,m.floor);box(L,Rr,y-0.025,y,z0,z0+0.04,m.edge);
+  D.tiers.forEach((y,j)=>{const z0=D.firstRiser+j,z1=j===15?back:z0+1,xl=z1<=SW.toZ+.01?rx:L;box(xl,Rr,0,y,z0,z1,m.floor);box(xl,Rr,y-0.025,y,z0,z0+0.04,m.edge);
    if(j<15){box(A0,A1,y,y+0.14,z1-0.34,z1,m.floor);box(A0+0.25,A1-0.25,y+0.04,y+0.07,z1-0.352,z1-0.342,m.led);box(A0+0.25,A1-0.25,y+0.18,y+0.21,z1-0.012,z1-0.002,m.led)}});
-  // poręcz przejścia bocznego, statywy z reflektorami, drzwi, stół realizatora
-  const rx=D.sideWalk.x;
-  D.tiers.forEach((y,j)=>{const z0=D.firstRiser+j;if(z0>D.sideWalk.toZ)return;bar(rx,y,z0+.05,rx,y+.95,z0+.05,.02);bar(rx,y+.95,z0+.05,rx,y+.95,Math.min(z0+1.05,D.sideWalk.toZ),.022)});
-  D.lampStands.forEach(([x,z])=>{const j=Math.floor(z-D.firstRiser),y=j<0?0:D.tiers[j];bar(x,y,z,x,y+3.7,z,.035);
+  // korytarz wzdłuż lewej ściany: pochylnia (bez stopni) z poręczami, drzwi wejściowe przy scenie (po obu stronach sali)
+  {const z0=D.firstRiser,z1=SW.toZ,len=Math.hypot(z1-z0,SW.top),rp=new T.Mesh(new T.BoxGeometry(rx-L,.14,len),m.floor);rp.position.set((L+rx)/2,SW.top/2-.07,(z0+z1)/2);rp.rotation.x=-Math.atan2(SW.top,z1-z0);scene.add(rp)}
+  const wood=M("#b0723a",{roughness:.6});
+  for(let z=D.firstRiser;z<SW.toZ-.2;z+=1.25)bar(rx-.06,rampY(z),z,rx-.06,rampY(z)+.95,z,.02);
+  {const a=new T.Vector3(rx-.06,.95,D.firstRiser),b=new T.Vector3(rx-.06,SW.top+.95,SW.toZ),hr=new T.Mesh(new T.CylinderGeometry(.03,.03,a.distanceTo(b),8),wood);hr.position.copy(a).add(b).multiplyScalar(.5);hr.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),b.clone().sub(a).normalize());scene.add(hr)}
+  bar(L+.06,.9,D.firstRiser-.3,L+.06,SW.top+.9,SW.toZ,.02);
+  [[L,L+.04],[Rr-.04,Rr]].forEach(([a,b])=>{box(a,b,0,2.2,D.door.z0,D.door.z1,M("#16163a"));box(a,b,2.3,2.48,D.door.z0+.75,D.door.z1-.75,m.exit)});
+  D.lampStands.forEach(([x,z])=>{const j=Math.floor(z-D.firstRiser),y=x<rx&&z<SW.toZ?rampY(z):j<0?0:D.tiers[j];bar(x,y,z,x,y+3.7,z,.035);
    for(let q=0;q<3;q++){const yy=y+2.6+q*.45;box(x-.12,x+.12,yy-.11,yy+.11,z-.2,z+.05,m.black);box(x-.08,x+.08,yy-.07,yy+.07,z-.21,z-.2,m.down)}});
   const yb=D.tiers[15];
   box(-.5,.5,yb,yb+2.05,back-.04,back,M("#16163a"));box(-.22,.22,yb+2.2,yb+2.42,back-.04,back-.01,m.exit);
@@ -287,13 +296,14 @@ VENUES.gliwicka={
   ["Przedscenie","10,23 × 1,91 m","rzut sceny 1:100"],
   ["Scena za portalem","14,17 × 4,70 m","rzut sceny 1:100"],
   ["Krawędź sceny – 1. podest","2,51 m","rzut 1:150"],
+  ["Korytarz boczny (wejście)","pochylnia bez stopni wzdłuż lewej ściany, ok. 1,7 m, od posadzki przy scenie do poziomu rzędu XII; drzwi wejściowe na jej dolnym końcu","rzut 1:150, zdjęcie sali, informacja od bileterii"],
   ["Sufit","schodkowy, od 5,8 m przy scenie do 7,6 m z tyłu","przekrój 1:150"],
   ["Długość sali","26,31 m od tylnej ściany sceny","rzut 1:150"]
  ],
  assume:["Numeracja jak w bileterii: rzędy od I przy scenie do XVII, miejsca od lewej strony patrząc na scenę, przez oba bloki. Rząd XVII ma 9 miejsc tylko w prawym bloku, na tylnym podeście; po lewej stoi tam stół realizatora."],
  check:["Pierwszy stopień: na przekroju i na zdjęciu rząd II jest tylko jeden niski stopień (ok. 11 cm) wyżej od rzędu I, dalej po ok. 28 cm na rząd. Przez to rząd II wypada w modelu najsłabiej. Warto zmierzyć dalmierzem.",
   "Wysokość kilku stopni dalmierzem i 3–5 zdjęć z zapisanych miejsc do porównania z widokiem z modelu.",
-  "Wejścia do animacji wejść: przyjęte drzwi pośrodku tylnej ściany i przejście środkowe. Czy widzowie wchodzą też z przodu sali (przejście boczne po lewej)?"],
+  "Wejścia do animacji wejść: widzowie wchodzą drzwiami w lewej ścianie przy scenie, na dolnym końcu pochylni (korytarza bez stopni wzdłuż lewej ściany); drzwi z tyłu sali prowadzą do garderoby. Do sprawdzenia: czy drzwi po prawej przy scenie też są wejściem dla widzów, na jakiej wysokości kończy się pochylnia (w modelu na poziomie rzędu XII) i czy z jej końca wchodzi się tylko do rzędu XII."],
  stubNote:"Numeracja jak w bileterii. Ceny i sprzedane miejsca są przykładowe."
 };
 
@@ -770,7 +780,7 @@ function build3D(){
  const near=(arr,x)=>arr.reduce((a,b)=>Math.abs(b.x-x)<Math.abs(a.x-x)?b:a);
  function route(s){
   const RU=V.ruch;if(!RU)return null;const sec=s.sec||"parter",tr=RU[sec]||RU[Object.keys(RU)[0]];if(!tr||!tr.length)return null;
-  const a=near(tr,s.x),rows={};seats.forEach(q=>{if((q.sec||"parter")===sec)(rows[q.key]=rows[q.key]||[]).push(q)});
+  const tk=tr.filter(q=>!q.rzedy||q.rzedy.includes(s.key)),a=near(tk.length?tk:tr,s.x),rows={};seats.forEach(q=>{if((q.sec||"parter")===sec)(rows[q.key]=rows[q.key]||[]).push(q)});
   // brzeg: przejście przy ścianie idzie najwyżej tyle obok skrajnego fotela (ściany zwężają się przy scenie)
   const pass=k=>{const e=near(rows[k],a.x),dx=a.x-e.x;return[a.brzeg&&Math.abs(dx)>a.brzeg?e.x+Math.sign(dx)*a.brzeg:a.x,e.floor,front(e)[2]]};
   const pts=a.start.map(q=>q.slice()),z0=pts[pts.length-1][2],tg=pass(s.key);
@@ -965,18 +975,31 @@ function dzwPrzycisk(){const b=$("bSnd"),z=dzwStan();b.hidden=!Dzw.chce;b.setAtt
  b.className="btn ico";b.setAttribute("aria-label","Dźwięk");b.title=z==="gra"?"Wycisz":"Włącz dźwięk";
  b.innerHTML=`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="${z==="gra"?"M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12":"M17 9.5l5 5M22 9.5l-5 5"}"/></svg>`}
 function dzwOdblokuj(){const ac=dzwKontekst();if(ac&&ac.state!=="running"){const q=ac.resume();if(q&&q.then)q.then(dzwPrzycisk,()=>{})}dzwPrzycisk()}
-function kaching(ac,t0,vol,ton){ // „ka”: trzask szuflady kasy (szum + stuk), „ching”: dzwonek (nieharmoniczne tony małego dzwonka)
- const out=ac.createGain();out.gain.value=vol;out.connect(ac.destination);
- const env=(g,t,a,d)=>{g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(a,t+.003);g.gain.exponentialRampToValueAtTime(.0004,t+d)};
- const n=Math.floor(ac.sampleRate*.06),buf=ac.createBuffer(1,n,ac.sampleRate),dd=buf.getChannelData(0);for(let i=0;i<n;i++)dd[i]=(Math.random()*2-1)*Math.pow(1-i/n,4);
- const sz=ac.createBufferSource(),bp=ac.createBiquadFilter(),g0=ac.createGain();sz.buffer=buf;bp.type="bandpass";bp.frequency.value=3200;bp.Q.value=.9;g0.gain.value=.7;sz.connect(bp);bp.connect(g0);g0.connect(out);sz.start(t0);
- const st0=ac.createOscillator(),g1=ac.createGain();st0.type="triangle";st0.frequency.setValueAtTime(220,t0);st0.frequency.exponentialRampToValueAtTime(70,t0+.05);env(g1,t0,.35,.07);st0.connect(g1);g1.connect(out);st0.start(t0);st0.stop(t0+.08);
- const f=2093*ton,bell=(t,parts)=>parts.forEach(([m,a,d])=>{const os=ac.createOscillator(),g=ac.createGain();os.frequency.value=f*m;env(g,t,a,d);os.connect(g);g.connect(out);os.start(t);os.stop(t+d+.02)});
- bell(t0+.085,[[1,.32,1.3],[1.004,.22,1.2],[2.32,.16,.8],[4.25,.1,.45],[6.8,.05,.25]]);bell(t0+.195,[[1,.13,.9],[2.32,.06,.5]]);
+function kaching(ac,t0,vol,ton){ // stara kasa: stuk klawisza i zapadki, mosiężny dzwonek, wysuwana szuflada z monetami
+ const out=ac.createGain(),lp=ac.createBiquadFilter(),hp=ac.createBiquadFilter();out.gain.value=vol;lp.type="lowpass";lp.frequency.value=5200;lp.Q.value=.5;hp.type="highpass";hp.frequency.value=110;out.connect(lp);lp.connect(hp);hp.connect(ac.destination);
+ const env=(g,t,a,d,at)=>{g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(a,t+(at||.003));g.gain.exponentialRampToValueAtTime(.0003,t+d)};
+ const n=Math.floor(ac.sampleRate*.7),szum=ac.createBuffer(1,n,ac.sampleRate),sd=szum.getChannelData(0);for(let i=0;i<n;i++)sd[i]=Math.random()*2-1;
+ const trzask=(t,f,q,a,d,typ)=>{const z=ac.createBufferSource(),fl=ac.createBiquadFilter(),g=ac.createGain();z.buffer=szum;fl.type=typ||"bandpass";fl.frequency.value=f;fl.Q.value=q;env(g,t,a,d,.001);z.connect(fl);fl.connect(g);g.connect(out);z.start(t,Math.random()*.3,d+.02)};
+ const dz=(t,f,a,d,typ,f2)=>{const os=ac.createOscillator(),g=ac.createGain();os.type=typ||"sine";os.frequency.setValueAtTime(f,t);if(f2)os.frequency.exponentialRampToValueAtTime(f2,t+d);env(g,t,a,d);os.connect(g);g.connect(out);os.start(t);os.stop(t+d+.02)};
+ // 1. klawisz i zapadka mechanizmu
+ trzask(t0,1800,1.4,.55,.03);dz(t0,160,.35,.07,"triangle",70);
+ for(let i=0;i<4;i++)trzask(t0+.035+i*.024,2600+i*150,3,.28-.05*i,.012);
+ // 2. dzwonek: mały mosiężny dzwonek, tony nieharmoniczne z lekkim dudnieniem, cyk młoteczka
+ const tb=t0+.14,f=1380*ton;
+ [[1,.26,1.7],[1.0045,.18,1.6],[2.04,.12,1],[2.74,.09,.7],[3.96,.05,.45],[5.35,.03,.3]].forEach(([m,a,d])=>dz(tb,f*m,a,d));
+ trzask(tb,4200,2,.12,.02);
+ // 3. szuflada toczy się na rolkach, uderza w ogranicznik, monety brzęczą
+ const ts=t0+.24,z=ac.createBufferSource(),fl=ac.createBiquadFilter(),g=ac.createGain(),rol=ac.createGain(),lfo=ac.createOscillator(),lg=ac.createGain();
+ z.buffer=szum;fl.type="bandpass";fl.frequency.setValueAtTime(380,ts);fl.frequency.linearRampToValueAtTime(620,ts+.3);fl.Q.value=1.1;
+ g.gain.setValueAtTime(0,ts);g.gain.linearRampToValueAtTime(.45,ts+.06);g.gain.linearRampToValueAtTime(.32,ts+.26);g.gain.linearRampToValueAtTime(0,ts+.32);
+ rol.gain.value=.6;lfo.type="square";lfo.frequency.value=32;lg.gain.value=.4;lfo.connect(lg);lg.connect(rol.gain);
+ z.connect(fl);fl.connect(g);g.connect(rol);rol.connect(out);z.start(ts,0,.34);lfo.start(ts);lfo.stop(ts+.34);
+ const tk=ts+.32;dz(tk,110,.5,.12,"sine",55);trzask(tk,700,.8,.45,.09,"lowpass");
+ for(let i=0;i<5;i++)dz(tk+.01+Math.random()*.12,(3800+Math.random()*2600)*ton,.035,.06+Math.random()*.06);
 }
 function zagrajKaching(){Dzw.chce=true;if(!Dzw.on)return dzwPrzycisk();const ac=dzwKontekst();if(!ac)return;
  if(ac.state!=="running"){dzwOdblokuj();return}
- const t=performance.now();if(t-Dzw.last<140)return;Dzw.last=t;kaching(ac,ac.currentTime+.01,.3,1+(Math.random()-.5)*.05)}
+ const t=performance.now();if(t-Dzw.last<250)return;Dzw.last=t;kaching(ac,ac.currentTime+.01,.2,1+(Math.random()-.5)*.04)}
 $("bSnd").onclick=()=>{if(dzwStan()==="gra")Dzw.on=false;else{Dzw.on=true;dzwOdblokuj()}dzwPrzycisk()};
 ["pointerdown","keydown"].forEach(ev=>addEventListener(ev,e=>{if(Dzw.chce&&Dzw.on&&!(e.target&&e.target.closest&&e.target.closest("#bSnd")))dzwOdblokuj()},{capture:true,passive:true}));
 /* Symulacja wejść (pokaz bez skanera): bilety z przykładowej sprzedaży, widzowie wchodzą po kolei */
