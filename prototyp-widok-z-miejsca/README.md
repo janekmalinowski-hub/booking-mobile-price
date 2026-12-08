@@ -28,7 +28,45 @@ Silnik (widok z fotela, głowy, strefy, plan, bilet) jest wspólny.
 - Pliki: wszystko jest w `index.html` (HTML, CSS i JS, bez builda). Biblioteka: three.js 0.149.0 z jsDelivr (`build/three.min.js`, globalny `THREE`). Fotele i widzowie to `InstancedMesh`, plan 2D to SVG.
 - Układ sali nie pochodzi z tekstu `plany_sal`. Każda sala to obiekt `VENUES[klucz]` (`gliwicka`, `resursa`, `bielszowice`): `seats()` generuje miejsca z liczb przepisanych z planów sal, a `data` trzyma geometrię w metrach (scena, rzędy, wysokości podłóg, balkon). Tekst planu daje listę i numerację miejsc, ale nie geometrię, więc do modelu 3D sala i tak potrzebuje `data`. Przy łączeniu z `plany_sal` trzeba dopasować numerację; tu miejsce nr 1 jest po prawej stronie patrząc na scenę.
 - Miejsce: obiekt `{key, n, sec, label, x, zb, floor, …}`. `key` to rząd (`"5"`, balkon w Bielszowicach `"b1"`–`"b7"`, w Resursie ostatni rząd parteru `"9p"`), `n` to numer, `sec` to sekcja (`"parter"`, `"balkon"`). Identyfikator: `r{key}-m{n}`, w adresie `#sala/r{key}-m{n}`, np. `#bielszowice/rb1-m11`.
-- Stan miejsc jest dziś przykładowy: losowe `s.sold` przy wczytaniu sali. Tryb „Sprzedane” pokazuje widzów tylko na zajętych miejscach, a plan 2D koloruje je w `paintMap()`. Nie ma publicznego API do ustawiania stanu z zewnątrz: obiekt `api` (`goTo`, `req`, `people`, `lights`, `destroy`) jest w domknięciu. Do pokazania wypełniania sali wystarczy dodać funkcję, która dla `id` ustawi stan i kolor miejsca, a potem wywoła `people()`, `req()` i `paintMap()`. Przykładowe mapowanie stanów skanera: `weszlo` → widz na fotelu, `czeka` → fotel zajęty bez widza, `brak` → wolne.
+- Bez podanego stanu sprzedane miejsca są przykładowe (losowe). Stan z zewnątrz ustawia `window.widokZMiejsca` (opis niżej); wtedy plan i model pokazują wypełnianie sali.
+
+### Stan miejsc z zewnątrz: `window.widokZMiejsca`
+
+Stany: `weszlo` (na fotelu siedzi widz, fotel zielony), `czeka` (ma bilet, jeszcze nie wszedł: fotel pomarańczowy, pusty), `brak` (bez biletu). Przyjmowane są też `weszło` i `wolne` (= `brak`).
+
+```js
+// cały stan sali naraz (miejsca, których nie ma na liście, dostają "brak")
+widokZMiejsca.ustawStanMiejsc([
+  {sektor: "PARTER", rzad: "I", miejsce: 9, stan: "weszlo"},   // rząd rzymsko albo liczbą (1)
+  {sektor: "BALKON", rzad: 2, miejsce: 3, stan: "czeka"},
+  {id: "r5-m10", stan: "weszlo"}                                // albo identyfikator miejsca
+], {sala: "bielszowice"});
+// → {stan:true, weszlo, czeka, brak, miejsc, nieznane:[wpisy, których nie udało się dopasować]}
+
+widokZMiejsca.ustawStanMiejsc([{id: "r1-m9", stan: "weszlo"}], {resetuj: false}); // tylko zmiany
+widokZMiejsca.ustawStanMiejsc({"r1-m9": "weszlo", "rb1-m11": "czeka"});           // obiekt id → stan
+```
+
+Inne funkcje:
+
+- `listaMiejsc()`: wszystkie miejsca bieżącej sali `{id, sektor, rzad, miejsce, etykieta, stan}`, do zbudowania mapowania z `plany_sal`;
+- `podsumowanie()`: liczniki jak wyżej;
+- `pokazSale(klucz, id?)`, `sala()`, `sale()`: zmiana sali (kasuje podany stan, bo dotyczy jednej sali);
+- `wybierzMiejsce(id | {sektor, rzad, miejsce})`: przechodzi do widoku z tego miejsca;
+- `widokZGory(true|false)`: cała sala z góry (np. na ekran artysty);
+- `wyczyscStan()`: wraca do przykładowych danych.
+
+Dopasowanie `{sektor, rzad, miejsce}`: wielkość liter i polskie znaki nie mają znaczenia. Sektor jest potrzebny tylko tam, gdzie ten sam rząd występuje dwa razy: w Bielszowicach `parter` / `balkon`, w Resursie `parter` / `amfiteatr` (rząd IX). W Gliwickiej 120 sektor jest pomijany. Wpis bez jednoznacznego dopasowania trafia do `nieznane` i nie zmienia sali.
+
+Gdy strona jest w ramce (`iframe`), te same funkcje działają przez `postMessage`. Po wczytaniu strona wysyła do rodzica `{typ: "widok-z-miejsca-gotowe", sala}`. Wywołanie wygląda tak:
+
+```js
+ramka.contentWindow.postMessage({typ: "widok-z-miejsca", metoda: "ustawStanMiejsc",
+  args: [lista, {sala: "bielszowice"}], id: 1}, "*");
+// odpowiedź: {typ: "widok-z-miejsca-odpowiedz", id: 1, wynik, blad}
+```
+
+Strona przyjmuje te wiadomości od każdej strony, która ją osadzi; zmieniają one tylko to, co pokazuje widok, nic nie zapisują. Do panelu organizatora warto i tak ograniczyć osadzanie do własnej domeny.
 
 ## Gliwicka 120: skąd są dane
 

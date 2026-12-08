@@ -535,7 +535,7 @@ VENUES.bielszowice={
 
 /* ================= Stan ================= */
 let V=null,seats=[],nRows=0,R=null;
-const st={people:"all",house:false,zoom:false,top:false,colors:"avail",yaw:0,yawOff:0,pitchOff:0,oyaw:.55,oel:.95,orad:30};
+const st={stan:false,people:"all",house:false,zoom:false,top:false,colors:"avail",yaw:0,yawOff:0,pitchOff:0,oyaw:.55,oel:.95,orad:30};
 const byRow=r=>seats.filter(s=>s.r===r);
 const SHf=()=>V.data.stage.height;
 
@@ -596,13 +596,15 @@ function drawPlan(){
 }
 function paintMap(){
  rects.forEach((el,i)=>{const s=seats[i];let f;
-  if(st.colors==="vis")f=ZCOL[s.m.zone];else f=s.sold?"#343a62":"#cf9f66";
+  if(st.colors==="vis")f=ZCOL[s.m.zone];else if(st.stan)f=STAN_KOL[s.stan];else f=s.sold?"#343a62":"#cf9f66";
   if(s===st.sel)f="#ffffff";
   el.setAttribute("fill",f);
  });
  const s=st.sel,sr=$("selr");
  sr.setAttribute("x",u(s.x)-3.2);sr.setAttribute("y",u(s.pz-.22)-2.9);
- $("legend").innerHTML=st.colors==="vis"
+ const ls=st.stan&&st.colors!=="vis"&&licz();
+ $("legend").innerHTML=ls?[["weszlo","Weszli"],["czeka","Czekają"],["brak","Bez biletu"]].map(([k,t])=>`<span><i style="background:${STAN_KOL[k]}"></i>${t}: ${ls[k]}</span>`).join("")+`<span><i style="background:#fff"></i>Wybrane miejsce</span>`
+  :st.colors==="vis"
   ?["A","B","C"].map(z=>`<span><i style="background:${ZCOL[z]}"></i>${z}: widok ${ZTXT[z]}</span>`).join("")
   :`<span><i style="background:#cf9f66"></i>Wolne</span><span><i style="background:#343a62"></i>Sprzedane</span><span><i style="background:#fff"></i>Twoje miejsce</span>`;
  drawCone();
@@ -629,7 +631,7 @@ function paintStub(){
  $("sRow").textContent=s.short;$("sNum").textContent=s.n;
  $("sZoneL").textContent=`Strefa ${m.zone}`;$("sPrice").textContent=`${PRICE[m.zone]} zł`;
  $("mZone").innerHTML=`<span class="zbadge" style="background:${ZCOL[m.zone]}">${m.zone}</span> ${ZTXT[m.zone]}`;
- $("mStat").textContent=s.sold?"sprzedane (podgląd widoku)":"wolne";
+ $("mStat").textContent=st.stan?({weszlo:"weszło",czeka:"ma bilet, jeszcze nie weszło",brak:"bez biletu"})[s.stan]:s.sold?"sprzedane (podgląd widoku)":"wolne";
  $("mDist").textContent=`${fmt(Math.hypot(s.ex,s.ez))} m`;
  const hh=s.ey-SH;$("mHigh").textContent=`${hh>=0?"+":""}${fmt(hh,2)} m, ${m.down>3?`patrzysz w dół o ${fmt(m.down,0)}°`:m.down<-3?`patrzysz w górę o ${fmt(-m.down,0)}°`:"na wprost"}`;
  $("mAng").textContent=side(m.ang);
@@ -722,7 +724,7 @@ function build3D(){
   at(s,y+.72,-.05);o.rotation.set(-.16,r,0);o.updateMatrix();iBack.setMatrixAt(s.i,o.matrix);iBack.setColorAt(s.i,s.c3);
   iTorso.setColorAt(s.i,new T.Color(cloth[s.i*7%cloth.length]));iHead.setColorAt(s.i,new T.Color(hair[s.i*5%hair.length]));});
  function people(){
-  seats.forEach(s=>{const show=s!==st.sel&&(st.people==="all"||(st.people==="sold"&&s.sold));const k=show?1:0;
+  seats.forEach(s=>{const show=s!==st.sel&&(st.people==="all"||(st.people==="sold"&&(st.stan?s.stan==="weszlo":s.sold)));const k=show?1:0;
    o.rotation.set(0,s.rot||0,0);o.scale.set(1.15*k,1*k,.72*k);at(s,s.floor+.8,-.2);o.updateMatrix();iTorso.setMatrixAt(s.i,o.matrix);
    o.scale.set(k,1.12*k,1.05*k);at(s,s.ey+.02,-.24);o.updateMatrix();iHead.setMatrixAt(s.i,o.matrix);
    iSeat.setColorAt(s.i,s===st.sel?white:s.c3);iBack.setColorAt(s.i,s===st.sel?white:s.c3);});
@@ -781,7 +783,7 @@ function build3D(){
 
 /* ================= Sala i sterowanie ================= */
 function setVenue(key,seatId){
- V=VENUES[key];
+ V=VENUES[key];st.stan=false;if($("pSold"))$("pSold").textContent="Sprzedane";
  seats=V.seats().map((s,i)=>Object.assign(s,{i,id:`r${s.key}-m${s.n}`,ex:s.x-0.28*Math.sin(s.rot||0),ey:s.floor+EYE,ez:s.zb-0.28*Math.cos(s.rot||0),pz:s.pz??s.zb}));
  nRows=Math.max(...seats.map(s=>s.r));
  seats.forEach(s=>s.m=metrics(s));
@@ -822,6 +824,57 @@ addEventListener("hashchange",()=>{const{k,id}=parseHash(),key=k||"gliwicka";
 
 const h0=parseHash();
 setVenue(h0.k||"gliwicka",h0.id);
+
+/* ================= Stan miejsc z zewnątrz (np. skaner biletów) =================
+   window.widokZMiejsca: ustawStanMiejsc, wyczyscStan, listaMiejsc, pokazSale, wybierzMiejsce, widokZGory, sala.
+   Stany: "weszlo" (widz siedzi na miejscu), "czeka" (ma bilet, jeszcze nie wszedł), "brak" (bez biletu).
+   To samo przez postMessage, gdy strona jest w ramce (iframe): {typ:"widok-z-miejsca", metoda, args, id}. */
+const STAN_KOL={weszlo:"#4cc38a",czeka:"#cf9f66",brak:"#343a62"};
+const bezPl=t=>String(t??"").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/ł/g,"l").replace(/Ł/g,"L").trim();
+const stanNorm=t=>{const v=bezPl(t).toLowerCase();return v==="weszlo"||v==="wszedl"?"weszlo":v==="czeka"?"czeka":v==="brak"||v==="wolne"?"brak":null};
+const rzadNorm=t=>{const v=bezPl(t).toUpperCase().replace(/^RZAD\s*/,"");return /^\d+$/.test(v)?roman(+v):v};
+function znajdzMiejsce(q){
+ if(typeof q==="string")return seats.find(s=>s.id===q)||null;
+ if(!q||typeof q!=="object")return null;
+ if(q.id)return seats.find(s=>s.id===q.id)||null;
+ const rz=rzadNorm(q.rzad??q.row),nr=+(q.miejsce??q.seat),sek=bezPl(q.sektor??q.sector).toLowerCase();
+ let c=seats.filter(s=>s.short===rz&&s.n===nr);
+ if(sek&&c.some(s=>s.sec))c=c.filter(s=>bezPl(s.sec||"parter").toLowerCase()===sek);
+ return c.length===1?c[0]:null;
+}
+function malujStan(){
+ seats.forEach(s=>{s.sold=st.stan?s.stan!=="brak":s.sold;if(R)s.c3=new THREE.Color(st.stan&&s.stan!=="brak"?STAN_KOL[s.stan]:s.col)});
+ $("pSold").textContent=st.stan?"Weszli":"Sprzedane";
+ paintMap();paintStub();if(R){R.people();R.req()}
+}
+function ustawStanMiejsc(lista,opcje){
+ const o=opcje||{};if(o.sala&&o.sala!==V.key){if(!VENUES[o.sala])throw new Error("Nieznana sala: "+o.sala);setVenue(o.sala)}
+ const wpisy=Array.isArray(lista)?lista:Object.entries(lista||{}).map(([id,stan])=>({id,stan}));
+ if(!st.stan||o.resetuj!==false)seats.forEach(s=>s.stan="brak");
+ st.stan=true;const nieznane=[];
+ wpisy.forEach(w=>{const m=znajdzMiejsce(w),t=stanNorm(w&&w.stan);if(m&&t)m.stan=t;else nieznane.push(w)});
+ if(st.people==="all"){st.people="sold";segp.forEach(([j,w])=>$(j).setAttribute("aria-pressed",w==="sold"))}
+ if(st.colors!=="avail"){st.colors="avail";$("mAvail").setAttribute("aria-pressed",true);$("mVis").setAttribute("aria-pressed",false)}
+ malujStan();
+ return licz(nieznane);
+}
+function licz(nieznane){if(!st.stan)return{stan:false,miejsc:seats.length};const w={stan:true,weszlo:0,czeka:0,brak:0};seats.forEach(s=>w[s.stan]++);w.miejsc=seats.length;w.nieznane=nieznane||[];return w}
+function wyczyscStan(){st.stan=false;setVenue(V.key,st.sel&&st.sel.id)}
+const widokZMiejsca={
+ ustawStanMiejsc,wyczyscStan,
+ listaMiejsc:()=>seats.map(s=>({id:s.id,sektor:s.sec||"parter",rzad:s.short,miejsce:s.n,etykieta:`Rząd ${s.label}, miejsce ${s.n}`,stan:st.stan?s.stan:null})),
+ podsumowanie:()=>licz(),
+ pokazSale:(k,id)=>{if(!VENUES[k])throw new Error("Nieznana sala: "+k);setVenue(k,id);return V.key},
+ wybierzMiejsce:q=>{const m=znajdzMiejsce(q);if(m)select(m);return m?m.id:null},
+ widokZGory:(on=true)=>{if(!!on!==st.top)$("bTop").click();return st.top},
+ sala:()=>V.key,sale:()=>Object.keys(VENUES)
+};
+window.widokZMiejsca=widokZMiejsca;
+addEventListener("message",e=>{const d=e.data;if(!d||typeof d!=="object"||d.typ!=="widok-z-miejsca")return;
+ const f=widokZMiejsca[d.metoda];let wynik,blad;
+ try{if(typeof f!=="function")throw new Error("Nieznana metoda: "+d.metoda);wynik=f(...(Array.isArray(d.args)?d.args:[]))}catch(x){blad=String(x.message||x)}
+ if(e.source)e.source.postMessage({typ:"widok-z-miejsca-odpowiedz",id:d.id,wynik,blad},e.origin==="null"?"*":e.origin)});
+if(window.parent!==window)window.parent.postMessage({typ:"widok-z-miejsca-gotowe",sala:V.key},"*");
 }
 </script>
 </body>
