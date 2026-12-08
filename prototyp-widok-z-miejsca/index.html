@@ -46,6 +46,7 @@ header.top p{margin:8px 0 0;color:var(--mute);max-width:62ch}
 .btn:hover{border-color:var(--blue)}
 .btn:focus-visible,.seg button:focus-visible,.nav button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .btn[aria-pressed=true]{background:var(--blue);border-color:var(--blue)}
+.btn.ico:not([hidden]){display:grid;place-items:center;width:44px;padding:0}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:rgba(14,21,64,.88)}
 .seg button{min-height:44px;padding:0 12px;border:0;background:none;cursor:pointer;font-size:15px}
 .seg button[aria-pressed=true]{background:var(--blue);font-weight:600}
@@ -134,6 +135,8 @@ pre{overflow:auto;max-height:340px;font-size:13px;background:#05071a;padding:12p
      <button id="pNone" aria-pressed="false">Pusta sala</button>
     </div>
     <button class="btn" id="bHouse" aria-pressed="false">Światła sali</button>
+    <button class="btn" id="bDemo" aria-pressed="false" title="Pokaz: widzowie z biletami wchodzą po kolei, jak przy skanowaniu biletów">Symulacja wejść</button>
+    <button class="btn ico" id="bSnd" aria-pressed="false" aria-label="Dźwięk" hidden></button>
    </div>
    <span class="hint" id="hint">Przeciągnij, aby się rozejrzeć. Dwuklik wraca do sceny.</span>
   </div>
@@ -749,6 +752,20 @@ function build3D(){
  // zielone kółko pod idącym (kolor „weszło”), żeby było go widać także z daleka
  const wRing=new T.InstancedMesh(new T.RingGeometry(.2,.31,28),new T.MeshBasicMaterial({color:"#4cc38a",transparent:true,opacity:.8,depthWrite:false,side:T.DoubleSide}),MAXW);wRing.count=0;wRing.frustumCulled=false;wRing.renderOrder=2;scene.add(wRing);
  const walkers=[],legC=new T.Color("#1c1e26");let lastStart=0;
+ // złota moneta nad widzem, który właśnie usiadł: wyskakuje, kręci się i znika z iskierkami
+ const MAXC=40,CT=1.25,coins=[];
+ const cm=(g,mat,n)=>{const im=new T.InstancedMesh(g,mat,n);im.count=0;im.frustumCulled=false;scene.add(im);return im};
+ const cBody=cm(new T.CylinderGeometry(.2,.2,.045,36).rotateX(Math.PI/2),M("#f2b42c",{emissive:"#8a5a00",emissiveIntensity:.7,metalness:.3,roughness:.35}),MAXC);
+ const cFace=cm(new T.CylinderGeometry(.13,.13,.056,36).rotateX(Math.PI/2),M("#ffd862",{emissive:"#a67800",emissiveIntensity:.75,metalness:.3,roughness:.3}),MAXC);
+ const cSpark=cm(new T.OctahedronGeometry(.05),new T.MeshBasicMaterial({color:"#fff0a0"}),MAXC*6);
+ function drawC(t){let c=0,sp=0;const sc=st.top?Math.max(1,st.orad/13):1;
+  for(let j=coins.length-1;j>=0;j--)if((t-coins[j].t0)/1000>=CT)coins.splice(j,1);
+  for(const cn of coins){const e=(t-cn.t0)/1000,s=cn.s,x=s.ex,z=s.ez,y0=s.ey+.28,H=.85*sc;
+   const y=e<.4?y0+H*(1-Math.pow(1-e/.4,3)):e<.85?y0+H-.3*H*Math.pow((e-.4)/.45,2):y0+.7*H,k=e<.12?.3+.7*e/.12:e<.85?1:Math.max(0,1-(e-.85)/.2);
+   if(k>0){o.rotation.set(0,e*Math.PI*2*3.2,0);o.scale.setScalar(k*sc);o.position.set(x,y,z);o.updateMatrix();cBody.setMatrixAt(c,o.matrix);cFace.setMatrixAt(c,o.matrix);c++}
+   if(e>.8){const u=Math.min(1,(e-.8)/.45);for(let q=0;q<6;q++){const a=cn.a+q*Math.PI/3,r=(.12+.5*u)*sc;o.rotation.set(u*5,u*5,0);o.scale.setScalar(Math.max(.001,1-u)*sc);o.position.set(x+Math.cos(a)*r,y+Math.sin(a)*r,z);o.updateMatrix();cSpark.setMatrixAt(sp++,o.matrix)}}}
+  cBody.count=cFace.count=c;cSpark.count=sp;[cBody,cFace,cSpark].forEach(m=>m.instanceMatrix.needsUpdate=true);
+ }
  const front=q=>[q.x-PASS*Math.sin(q.rot||0),q.floor,q.zb-PASS*Math.cos(q.rot||0)];
  const near=(arr,x)=>arr.reduce((a,b)=>Math.abs(b.x-x)<Math.abs(a.x-x)?b:a);
  function route(s){
@@ -776,7 +793,8 @@ function build3D(){
   return{p:[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,a[2]+(b[2]-a[2])*k],rot:i>=inRow?(w.s.rot||0):hd[i],sit:0,walk:a[0]===b[0]&&a[2]===b[2]?0:el};
  }
  function drawW(t){let n=0,done=false;
-  for(let j=walkers.length-1;j>=0;j--){const w=walkers[j];if((t-w.t0)/1000>=w.r.tw+SIT){w.s.walk=null;walkers.splice(j,1);done=true}}
+  for(let j=walkers.length-1;j>=0;j--){const w=walkers[j];if((t-w.t0)/1000>=w.r.tw+SIT){w.s.walk=null;walkers.splice(j,1);done=true;
+   if(w.moneta){if(coins.length>=MAXC)coins.shift();coins.push({s:w.s,t0:t,a:Math.random()*Math.PI});if(w.dzwiek)zagrajKaching()}}}
   for(const w of walkers){const el=(t-w.t0)/1000;if(el<0)continue;const P=pose(w,el),s=w.s,k=P.sit,r=s.rot||0,[x,y,z]=P.p,bob=P.walk?Math.abs(Math.sin(P.walk*6.5))*.035:0,L=(u,v)=>u+(v-u)*k;
    o.rotation.set(0,P.rot,0);
    o.scale.set(L(1.08,1.15),L(1.15,1),.72);o.position.set(L(x,s.x-.2*Math.sin(r)),L(y+1.12+bob,s.floor+.8),L(z,s.zb-.2*Math.cos(r)));o.updateMatrix();wTorso.setMatrixAt(n,o.matrix);wTorso.setColorAt(n,w.ct);
@@ -785,17 +803,18 @@ function build3D(){
    o.rotation.set(-Math.PI/2,0,0);o.scale.setScalar(Math.max(.001,1-k));o.position.set(x,y+.03,z);o.updateMatrix();wRing.setMatrixAt(n,o.matrix);n++}
   [wTorso,wHead,wLegs].forEach(m=>{m.count=n;m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true});wRing.count=n;wRing.instanceMatrix.needsUpdate=true;
   if(done)people();
-  return walkers.length>0;
+  drawC(t);
+  return walkers.length>0||coins.length>0;
  }
- function wejscia(list){
+ function wejscia(list,op){
   if(matchMedia("(prefers-reduced-motion: reduce)").matches||document.hidden||st.people!=="sold")return 0;
   const now=performance.now();let k=0;
   for(const s of list){if(s===st.sel||s.walk)continue;if(walkers.length>=MAXW)break;const r=route(s);if(!r)continue;
    lastStart=Math.max(now,lastStart+500+Math.random()*500);
-   const w={s,r,t0:lastStart,ct:new T.Color(cloth[s.i*7%cloth.length]),ch:new T.Color(hair[s.i*5%hair.length])};s.walk=w;walkers.push(w);k++}
+   const w={s,r,t0:lastStart,ct:new T.Color(cloth[s.i*7%cloth.length]),ch:new T.Color(hair[s.i*5%hair.length]),moneta:!op||op.moneta!==false,dzwiek:!op||op.dzwiek!==false};s.walk=w;walkers.push(w);k++}
   if(k){people();req()}return k;
  }
- function wejsciaKoniec(){if(!walkers.length)return;walkers.forEach(w=>w.s.walk=null);walkers.length=0;[wTorso,wHead,wLegs,wRing].forEach(m=>m.count=0);people();req()}
+ function wejsciaKoniec(){if(!walkers.length&&!coins.length)return;walkers.forEach(w=>w.s.walk=null);walkers.length=coins.length=0;[wTorso,wHead,wLegs,wRing,cBody,cFace,cSpark].forEach(m=>m.count=0);people();req()}
  function wejsciaSync(){if(st.people!=="sold"||!st.stan)return wejsciaKoniec();let ch=false;
   for(let j=walkers.length-1;j>=0;j--){const w=walkers[j];if(w.s.stan!=="weszlo"){w.s.walk=null;walkers.splice(j,1);ch=true}}if(ch){people();req()}}
  const onVis=()=>{if(!document.hidden)wejsciaKoniec()};document.addEventListener("visibilitychange",onVis);
@@ -827,7 +846,7 @@ function build3D(){
   // gdy ruszają się tylko idący widzowie, wystarczy ok. 30 klatek/s (oszczędza baterię telefonu)
   const tylkoW=!ext&&!anim;ext=false;if(tylkoW&&t-lastR<30){reqW();return}
   if(anim){const k=Math.min(1,(t-anim.t0)/650),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;cur.lerpVectors(anim.a,anim.b,e);if(k<1)req();else anim=null}
-  if(walkers.length&&drawW(t))reqW();
+  if((walkers.length||coins.length)&&drawW(t))reqW();
   aim();renderer.render(scene,cam);drawCone();lastR=t;
  }
  function req(){ext=true;reqW()}
@@ -855,7 +874,7 @@ function build3D(){
 
 /* ================= Sala i sterowanie ================= */
 function setVenue(key,seatId){
- V=VENUES[key];st.stan=false;if($("pSold"))$("pSold").textContent="Sprzedane";
+ V=VENUES[key];if(st.demo)demoStop();st.stan=false;if($("pSold"))$("pSold").textContent="Sprzedane";
  seats=V.seats().map((s,i)=>Object.assign(s,{i,id:`r${s.key}-m${s.n}`,ex:s.x-0.28*Math.sin(s.rot||0),ey:s.floor+EYE,ez:s.zb-0.28*Math.cos(s.rot||0),pz:s.pz??s.zb}));
  nRows=Math.max(...seats.map(s=>s.r));
  seats.forEach(s=>s.m=metrics(s));
@@ -929,17 +948,51 @@ function ustawStanMiejsc(lista,opcje){
  if(st.people==="all"){st.people="sold";segp.forEach(([j,w])=>$(j).setAttribute("aria-pressed",w==="sold"))}
  if(st.colors!=="avail"){st.colors="avail";$("mAvail").setAttribute("aria-pressed",true);$("mVis").setAttribute("aria-pressed",false)}
  let animowane=0;
- if(R){R.wejsciaSync();if(o.animuj&&bylo)animowane=R.wejscia(seats.filter(s=>s.stan==="weszlo"&&bylo.get(s)!=="weszlo"))}
+ if(o.animuj&&o.dzwiek!==false&&o.moneta!==false){Dzw.chce=true;dzwKontekst();dzwPrzycisk()}
+ if(R){R.wejsciaSync();if(o.animuj&&bylo)animowane=R.wejscia(seats.filter(s=>s.stan==="weszlo"&&bylo.get(s)!=="weszlo"),{moneta:o.moneta!==false,dzwiek:o.dzwiek!==false})}
  malujStan();
  const w=licz(nieznane);w.animowane=animowane;return w;
 }
 function licz(nieznane){if(!st.stan)return{stan:false,miejsc:seats.length};const w={stan:true,weszlo:0,czeka:0,brak:0};seats.forEach(s=>w[s.stan]++);w.miejsc=seats.length;w.nieznane=nieznane||[];return w}
-function wyczyscStan(){st.stan=false;setVenue(V.key,st.sel&&st.sel.id)}
+function wyczyscStan(){demoStop();st.stan=false;setVenue(V.key,st.sel&&st.sel.id)}
+/* Dźwięk „ka-ching” przy monecie: synteza w Web Audio (bez plików). Przeglądarka pozwala grać dopiero po dotknięciu strony;
+   w ramce wystarczy dotknięcie strony nadrzędnej, jeśli ramka ma allow="autoplay". Inaczej pojawia się przycisk „Włącz dźwięk”. */
+const Dzw={ac:null,on:true,chce:false,last:0};
+function dzwKontekst(){if(!Dzw.ac){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;try{Dzw.ac=new C();Dzw.ac.onstatechange=dzwPrzycisk}catch(e){return null}}return Dzw.ac}
+function dzwStan(){return !Dzw.on?"wylaczony":Dzw.ac&&Dzw.ac.state==="running"?"gra":"zablokowany"}
+function dzwPrzycisk(){const b=$("bSnd"),z=dzwStan();b.hidden=!Dzw.chce;b.setAttribute("aria-pressed",z==="gra");
+ if(z==="zablokowany"){b.className="btn";b.removeAttribute("aria-label");b.removeAttribute("title");b.textContent="Włącz dźwięk";return}
+ b.className="btn ico";b.setAttribute("aria-label","Dźwięk");b.title=z==="gra"?"Wycisz":"Włącz dźwięk";
+ b.innerHTML=`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="${z==="gra"?"M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12":"M17 9.5l5 5M22 9.5l-5 5"}"/></svg>`}
+function dzwOdblokuj(){const ac=dzwKontekst();if(ac&&ac.state!=="running"){const q=ac.resume();if(q&&q.then)q.then(dzwPrzycisk,()=>{})}dzwPrzycisk()}
+function kaching(ac,t0,vol,ton){ // „ka”: trzask szuflady kasy (szum + stuk), „ching”: dzwonek (nieharmoniczne tony małego dzwonka)
+ const out=ac.createGain();out.gain.value=vol;out.connect(ac.destination);
+ const env=(g,t,a,d)=>{g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(a,t+.003);g.gain.exponentialRampToValueAtTime(.0004,t+d)};
+ const n=Math.floor(ac.sampleRate*.06),buf=ac.createBuffer(1,n,ac.sampleRate),dd=buf.getChannelData(0);for(let i=0;i<n;i++)dd[i]=(Math.random()*2-1)*Math.pow(1-i/n,4);
+ const sz=ac.createBufferSource(),bp=ac.createBiquadFilter(),g0=ac.createGain();sz.buffer=buf;bp.type="bandpass";bp.frequency.value=3200;bp.Q.value=.9;g0.gain.value=.7;sz.connect(bp);bp.connect(g0);g0.connect(out);sz.start(t0);
+ const st0=ac.createOscillator(),g1=ac.createGain();st0.type="triangle";st0.frequency.setValueAtTime(220,t0);st0.frequency.exponentialRampToValueAtTime(70,t0+.05);env(g1,t0,.35,.07);st0.connect(g1);g1.connect(out);st0.start(t0);st0.stop(t0+.08);
+ const f=2093*ton,bell=(t,parts)=>parts.forEach(([m,a,d])=>{const os=ac.createOscillator(),g=ac.createGain();os.frequency.value=f*m;env(g,t,a,d);os.connect(g);g.connect(out);os.start(t);os.stop(t+d+.02)});
+ bell(t0+.085,[[1,.32,1.3],[1.004,.22,1.2],[2.32,.16,.8],[4.25,.1,.45],[6.8,.05,.25]]);bell(t0+.195,[[1,.13,.9],[2.32,.06,.5]]);
+}
+function zagrajKaching(){Dzw.chce=true;if(!Dzw.on)return dzwPrzycisk();const ac=dzwKontekst();if(!ac)return;
+ if(ac.state!=="running"){dzwOdblokuj();return}
+ const t=performance.now();if(t-Dzw.last<140)return;Dzw.last=t;kaching(ac,ac.currentTime+.01,.3,1+(Math.random()-.5)*.05)}
+$("bSnd").onclick=()=>{if(dzwStan()==="gra")Dzw.on=false;else{Dzw.on=true;dzwOdblokuj()}dzwPrzycisk()};
+["pointerdown","keydown"].forEach(ev=>addEventListener(ev,e=>{if(Dzw.chce&&Dzw.on&&!(e.target&&e.target.closest&&e.target.closest("#bSnd")))dzwOdblokuj()},{capture:true,passive:true}));
+/* Symulacja wejść (pokaz bez skanera): bilety z przykładowej sprzedaży, widzowie wchodzą po kolei */
+function demoStart(){ustawStanMiejsc(seats.map(s=>({id:s.id,stan:s.sold?"czeka":"brak"})),{animuj:true});dzwOdblokuj();
+ const krok=()=>{const c=seats.filter(s=>s.stan==="czeka"&&s!==st.sel);if(!c.length)return demoStop();
+  const n=Math.random()<.2?2+Math.floor(Math.random()*3):1,ids=[];for(let i=0;i<n&&c.length;i++)ids.push({id:c.splice(Math.floor(Math.random()*c.length),1)[0].id,stan:"weszlo"});
+  ustawStanMiejsc(ids,{resetuj:false,animuj:true});st.demo=setTimeout(krok,900+Math.random()*1800)};
+ st.demo=setTimeout(krok,300);$("bDemo").setAttribute("aria-pressed",true)}
+function demoStop(){if(st.demo){clearTimeout(st.demo);st.demo=null}$("bDemo").setAttribute("aria-pressed",false)}
+$("bDemo").onclick=()=>st.demo?demoStop():demoStart();
 const widokZMiejsca={
  ustawStanMiejsc,wyczyscStan,
  listaMiejsc:()=>seats.map(s=>({id:s.id,sektor:s.sec||"parter",rzad:s.short,miejsce:s.n,etykieta:`Rząd ${s.label}, miejsce ${s.n}`,stan:st.stan?s.stan:null})),
  podsumowanie:()=>licz(),
  wejsciaWToku:()=>R?R.wejsciaIle():0,
+ dzwiek:on=>{if(on!==undefined){Dzw.on=!!on;Dzw.chce=true;if(Dzw.on)dzwOdblokuj()}dzwPrzycisk();return dzwStan()},
  pokazSale:(k,id)=>{if(!VENUES[k])throw new Error("Nieznana sala: "+k);setVenue(k,id);return V.key},
  wybierzMiejsce:q=>{const m=znajdzMiejsce(q);if(m)select(m);return m?m.id:null},
  widokZGory:(on=true)=>{if(!!on!==st.top)$("bTop").click();return st.top},

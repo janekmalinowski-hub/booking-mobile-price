@@ -61,6 +61,22 @@ widokZMiejsca.ustawStanMiejsc(lista, {sala: "bielszowice", animuj: true});
 - Działa w widoku z miejsca i w widoku z góry. Idący to osobne instancje (`InstancedMesh`), więc koszt jest stały. Gdy nikt nie idzie, strona nic nie rysuje; gdy ruszają się tylko idący, rysuje ok. 30 klatek na sekundę.
 - `wejsciaWToku()`: ile osób jest jeszcze w drodze albo w kolejce.
 
+**Moneta i „ka-ching”.** Gdy widz usiądzie, nad jego głową wyskakuje kręcąca się złota moneta i znika z iskierkami (ok. 1,2 s), a strona gra dźwięk kasy „ka-ching”. Moneta to prosty model w 3D, a dźwięk powstaje w przeglądarce (Web Audio): stuk szuflady i dzwonek, z lekko zmienianą wysokością, bez plików i bez cudzych nagrań. Kilka monet w odstępie poniżej 0,14 s daje jeden dźwięk.
+
+```js
+widokZMiejsca.ustawStanMiejsc(lista, {animuj: true});                  // moneta i dźwięk (domyślnie)
+widokZMiejsca.ustawStanMiejsc(lista, {animuj: true, dzwiek: false});   // moneta bez dźwięku
+widokZMiejsca.ustawStanMiejsc(lista, {animuj: true, moneta: false});   // bez monety i bez dźwięku
+widokZMiejsca.dzwiek();        // → "gra" | "zablokowany" | "wylaczony"
+widokZMiejsca.dzwiek(false);   // wycisza (dzwiek(true) włącza z powrotem)
+```
+
+- Przeglądarka pozwala grać dźwięk dopiero po dotknięciu strony. Gdy strona jest w ramce, ramka potrzebuje `allow="autoplay"`: `<iframe src="…" allow="autoplay">`. Wtedy wystarczy, że obsługa dotknie stronę skanera (np. przycisk skanowania). Sprawdzone w Chromium: bez `allow` dźwięk jest zablokowany, z `allow` gra.
+- Gdy dźwięk jest zablokowany, w widoku pojawia się przycisk „Włącz dźwięk”; jedno dotknięcie go odblokowuje. Potem ten sam przycisk (ikona głośnika) wycisza i włącza dźwięk. Przycisk widać dopiero wtedy, gdy ktoś użył animacji z dźwiękiem. Safari na iPhonie może wymagać dotknięcia w samej ramce, więc tam ten przycisk jest potrzebny.
+- Bez animacji (ograniczenie ruchu, karta w tle, nadmiar ponad 40 osób) nie ma ani monety, ani dźwięku.
+
+**Symulacja wejść.** Przycisk „Symulacja wejść” w widoku 3D pokazuje animację bez skanera. Bilety biorą się z przykładowej sprzedaży, a widzowie wchodzą po kolei, co 1–3 s, czasem po kilka osób naraz. Drugie kliknięcie zatrzymuje symulację; zatrzymuje ją też zmiana sali.
+
 Trasy są w danych sali (`VENUES[klucz].ruch`): dla każdego sektora lista przejść `{x, start: [[x, y, z], …], brzeg?}`. `start` to droga od drzwi do początku przejścia; dalej trasa schodzi albo wchodzi przejściem `x` przez kolejne rzędy. Widz wybiera przejście najbliższe swojemu miejscu. Drzwi i przejścia są oszacowane (lista „Do sprawdzenia na miejscu”):
 
 - Gliwicka 120: drzwi pośrodku tylnej ściany, przejście środkowe ze stopniami.
