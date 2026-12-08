@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Widok z miejsca</title>
-<meta name="claude:search" content="Interaktywny prototyp funkcji widok z miejsca dla bileterii, dla dwóch sal: Scena Gliwicka 120 w Katowicach (287 miejsc, model z rysunków technicznych) i sala widowiskowa Resursy Obywatelskiej w Radomiu (216 miejsc, płaski parter i amfiteatr, model ze zdjęć). Klikasz fotel na planie i widzisz scenę z wysokości oczu widza, z głowami osób siedzących przed tobą, oceną widoczności i proponowaną strefą cenową. Ciemnogranatowe wnętrze teatru, przełącznik sal, przypomina wybór miejsc w systemach sprzedaży biletów.">
+<meta name="claude:search" content="Interaktywny prototyp funkcji widok z miejsca dla bileterii, dla trzech sal: Scena Gliwicka 120 w Katowicach (287 miejsc, model z rysunków technicznych), sala widowiskowa Resursy Obywatelskiej w Radomiu (216 miejsc, płaski parter i amfiteatr, model ze zdjęć) i sala widowiskowa Domu Kultury w Rudzie Śląskiej-Bielszowicach (349 miejsc, parter z krzesłami, podwyższenie i balkon, model ze zdjęć). Klikasz fotel na planie i widzisz scenę z wysokości oczu widza, z głowami osób siedzących przed tobą, oceną widoczności i proponowaną strefą cenową. Ciemnogranatowe wnętrze teatru, przełącznik sal, przypomina wybór miejsc w systemach sprzedaży biletów.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
@@ -97,6 +97,7 @@ pre{overflow:auto;max-height:340px;font-size:13px;background:#05071a;padding:12p
 .venues{margin-bottom:16px}
 .venues button{display:grid;text-align:left;line-height:1.2;padding:6px 16px;font-weight:600}
 .venues button span{font-size:12px;font-weight:400;color:var(--mute)}
+@media (max-width:480px){.venues button{padding:6px 10px;font-size:14px}}
 .venues button[aria-pressed=true] span{color:#e6e9ff}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
 </style>
@@ -107,6 +108,7 @@ pre{overflow:auto;max-height:340px;font-size:13px;background:#05071a;padding:12p
   <div class="seg venues" role="group" aria-label="Sala">
    <button data-v="gliwicka" aria-pressed="true">Gliwicka 120<span>Katowice</span></button>
    <button data-v="resursa" aria-pressed="false">Resursa<span>Radom</span></button>
+   <button data-v="bielszowice" aria-pressed="false">DK Bielszowice<span>Ruda Śląska</span></button>
   </div>
   <h1>widok z miejsca:</h1>
   <p id="lead"></p>
@@ -424,6 +426,113 @@ VENUES.resursa={
  stubNote:"Numeracja jak na planie krzeseł sali. Ceny i sprzedane miejsca są przykładowe."
 };
 
+/* ================= Dom Kultury w Rudzie Śląskiej-Bielszowicach: sala widowiskowa =================
+   Liczba miejsc i numeracja z planu sali (2022). Rysunków technicznych sala nie publikuje:
+   wymiary policzone ze zdjęć sali (strona domu kultury) i zdjęcia sceny zrobionego z przodu balkonu.
+   Skala: szerokość krzesła z odstępem 58 cm. Na zdjęciu krzesła parteru stoją w łagodnym łuku. */
+VENUES.bielszowice={
+ key:"bielszowice",name:"Dom Kultury Bielszowice",def:"r5-m10",
+ lead:"Dom Kultury w Rudzie Śląskiej-Bielszowicach, sala widowiskowa. Płaski parter z krzesłami ustawionymi w łuku, podwyższenie z tyłu i balkon, a przed sceną szerokie stopnie. Wybierz miejsce na planie, a zobaczysz scenę z wysokości oczu widza, razem z głowami osób siedzących przed nim.",
+ figs:[["349","miejsc"],["11","rzędów na parterze"],["7","rzędów na balkonie"]],
+ data:{
+  name:"Dom Kultury w Rudzie Śląskiej – Bielszowicach, sala widowiskowa",
+  walls:{left:-6.25,right:6.25,back:19.5,portalFace:-0.7},
+  stage:{height:0.87,apronDepth:0.7,apronWidth:8.7,portalWidth:7.66,portalHeight:4.93,portalDepth:0.35,pillarWidth:0.52,depthBehindPortal:6.0,width:9.5},
+  /* sufit: płaski nad parterem, wyżej nad balkonem */
+  ceiling:[[-0.7,6.3],[12.5,7.5]],
+  /* ściany przy scenie zwężają się do szerokości sceny: punkty [x, z] prawej strony */
+  splay:[[4.35,0],[5.2,1.5],[6.25,3.3]],
+  steps:{risers:6,tread:0.29},
+  seatWidth:0.58,
+  /* parter: krzesła luzem na płaskiej podłodze, rzędy I–VIII (liczba miejsc), łuk o promieniu arc */
+  parter:{firstBack:3.75,pitch:1.0,arc:24,rows:[18,19,20,20,20,20,21,20]},
+  /* podwyższenie z tyłu parteru: rzędy IX–XI; środki miejsc w szerokościach fotela od osi sali, odczytane z planu */
+  rear:{front:11.3,riser:0.45,step:0.15,pitch:0.9,wall:14.3,seat:0.55,
+   rows:[{r:9,seats:[[1,6,9.43,-1.01],[7,14,-3.49,-1.006]]},{r:10,seats:[[1,6,9.43,-1.01],[7,14,-3.49,-1.006]]},{r:11,seats:[[1,11,10.57,-1.014],[12,20,-1.54,-0.99]]}]},
+  balcony:{front:12.5,floor:3.5,rise:0.25,pitch:0.88,firstBack:0.95,parapet:0.65,rows:[21,21,21,21,21,21,17],seatWidth:0.52,wing:1.6,wingTo:2.0},
+  screen:{width:3.5,height:2.2,bottom:1.6,z:-4.0}
+ },
+ look:{target:[0,1.25,-1.8],halfX:3.6},
+ over:{c:[0,2.0,7.5],yaw:.6,el:.9,rad:31},
+ pillar:{color:"#c3c5cc",emissive:"#000000",glow:0},
+ colors:{wall:"#9a9da8",floor:"#7a5934",ceil:"#62656f"},
+ light:{
+  house:[[0,6.1,2],[-3,6.1,6],[3,6.1,6],[0,6.1,10]],
+  spots:[[[0,6.1,5],[0,0,-2.4],"#fff1dd",2.4,.5,.65],[[0,6.0,-1.2],[0,0,-3.2],"#f3f1ff",1.1,.35,.5]],
+  glow:[[-4.6,3.6,1.2,"#ffe3bf",1.0,8,1.4],[4.6,3.6,1.2,"#ffe3bf",1.0,8,1.4],[0,5.0,9,"#d9dcff",.7,10,1.4]]
+ },
+ blockers(){const B=this.data.balcony,W=this.data.walls;return[{z:B.front-0.12,y0:B.floor-0.35,top:B.floor+B.parapet,x0:W.left,x1:W.right}]},
+ seats(){const D=this.data,P=D.parter,Q=D.rear,B=D.balcony,s=D.seatWidth,o=[],col="#3b3470";
+  // parter I–VIII: miejsca numerowane od prawej strony patrząc na scenę (jak na planie), krzesła w łuku
+  P.rows.forEach((N,i)=>{const r=i+1,R=P.arc+i*P.pitch,zc=P.firstBack-P.arc;
+   for(let n=1;n<=N;n++){const a=((N+1)/2-n)*s/R;o.push({r,key:String(r),short:roman(r),label:roman(r),sec:"parter",n,x:R*Math.sin(a),floor:0,zb:zc+R*Math.cos(a),rot:a,col})}});
+  // podwyższenie: IX–XI
+  Q.rows.forEach((R,k)=>{const zb=Q.front+0.55+k*Q.pitch,floor=Q.riser+k*Q.step;
+   R.seats.forEach(([a,b,u0,du])=>{for(let n=a;n<=b;n++)o.push({r:R.r,key:String(R.r),short:roman(R.r),label:roman(R.r),sec:"parter",n,x:(u0+(n-a)*du)*Q.seat,floor,zb,col})})});
+  // balkon I–VII: na planie 2D rysowany pod parterem
+  B.rows.forEach((N,k)=>{const r=12+k,zb=B.front+B.firstBack+k*B.pitch,floor=B.floor+k*B.rise,pz=D.rear.wall+2.2+k*0.85;
+   for(let n=1;n<=N;n++)o.push({r,key:"b"+(k+1),short:roman(k+1),label:roman(k+1)+" balkon",sec:"balkon",n,x:((N+1)/2-n)*B.seatWidth,floor,zb,pz,col:"#3a3168"})});
+  return o},
+ planBack(){const D=this.data;return D.rear.wall+2.2+D.balcony.rows.length*0.85},
+ plan(u){const D=this.data,W=D.walls,Q=D.rear,B=D.balcony,st=D.steps,sd=(st.risers-1)*st.tread,s=Q.seat,sp=D.splay;
+  const poly=pts=>pts.map(([x,z])=>`${u(x)},${u(z)}`).join(" ");
+  let h=`<polygon points="${poly([[-sp[0][0],0],[sp[0][0],0],[sp[1][0],sd],[-sp[1][0],sd]])}" fill="url(#hatch)"/>`;
+  [1,-1].forEach(m=>{h+=`<polygon points="${poly([[m*W.right,-0.8],...sp.map(([x,z])=>[m*x,z]),[m*W.right,sp[sp.length-1][1]]])}" fill="#04061a"/>`});
+  h+=`<rect x="${u(W.left)}" y="${u(Q.front)}" width="${u(W.right-W.left)}" height="${u(Q.wall-Q.front)}" fill="#111a4e"/>`;
+  h+=`<rect x="${u(-3.0*s)}" y="${u(Q.front+0.15)}" width="${u(6.9*s)}" height="${u(2*Q.pitch-0.1)}" fill="#1f56b8" fill-opacity=".45"/><text x="${u(0.45*s)}" y="${u(Q.front+Q.pitch)+2}" text-anchor="middle" style="font-size:4.5px">akustyk</text>`;
+  h+=`<line x1="${u(W.left)}" x2="${u(W.right)}" y1="${u(B.front)}" y2="${u(B.front)}" stroke="#86a0ff" stroke-width=".6" stroke-dasharray="2 1.5"/>`;
+  h+=`<rect x="${u(W.left)}" y="${u(Q.wall+1.2)}" width="${u(W.right-W.left)}" height="${u(this.planBack()-Q.wall-0.6)}" fill="#0b113a" stroke="#27317a" stroke-width=".8"/><text x="0" y="${u(Q.wall+1.2)-1.5}" text-anchor="middle" style="font-size:5.5px;fill:#eef0ff">balkon</text>`;
+  h+=`<rect x="${u(W.left)}" y="${u(Q.wall)}" width="${u(W.right-W.left)}" height="${u(1.2)}" fill="#04061a"/>`;
+  return h},
+ decor(k){const{box,bar,plane,M,m,D,SH}=k,W=D.walls,L=W.left,Rr=W.right,back=W.back,P=D.parter,Q=D.rear,B=D.balcony,ST=D.steps,sp=D.splay,pf=W.portalFace;
+  const wood=M("#b48a55"),white=M("#c9ccd5"),nose=M("#d9b47c"),WH=9.4;
+  // podłoga parteru (parkiet)
+  box(L,Rr,-0.2,0,0,Q.wall,m.floor);
+  // ściany zwężające się do sceny (płaszczyzny zwrócone do sali) i ościeża między krawędzią sceny a portalem
+  const wx=z=>{for(let i=1;i<sp.length;i++){const[a,z0]=sp[i-1],[b,z1]=sp[i];if(z<=z1)return a+(b-a)*(z-z0)/(z1-z0)}return sp[sp.length-1][0]};
+  for(let i=1;i<sp.length;i++){const[a,z0]=sp[i-1],[b,z1]=sp[i],len=Math.hypot(b-a,z1-z0),ang=Math.atan2(b-a,z1-z0);
+   plane(len,WH,m.wall,[(a+b)/2,WH/2,(z0+z1)/2],[0,-Math.PI/2+ang,0]);plane(len,WH,m.wall,[-(a+b)/2,WH/2,(z0+z1)/2],[0,Math.PI/2-ang,0])}
+  plane(-pf,WH,m.wall,[sp[0][0],WH/2,pf/2],[0,-Math.PI/2,0]);plane(-pf,WH,m.wall,[-sp[0][0],WH/2,pf/2],[0,Math.PI/2,0]);
+  // stopnie przed sceną, zwężające się razem ze ścianami
+  for(let i=1;i<ST.risers;i++){const y=i*SH/ST.risers,z1=(ST.risers-i)*ST.tread,w=wx(z1);box(-w,w,0,y,0,z1,wood);box(-w,w,y-0.015,y,z1-0.03,z1,nose)}
+  // podwyższenie z tyłu parteru: drewniany front, barierka, stopnie rzędów IX–XI, stół akustyka
+  Q.rows.forEach((R,kk)=>{const y=Q.riser+kk*Q.step,z0=Q.front+kk*Q.pitch;box(L,Rr,0,y,z0,Q.wall,kk?m.floor:wood);box(L,Rr,y-0.02,y,z0,z0+0.03,m.edge)});
+  const ry=Q.riser+0.85;bar(L,ry,Q.front+0.05,Rr,ry,Q.front+0.05,.022);for(let x=L+0.6;x<Rr;x+=1.5)bar(x,Q.riser,Q.front+0.05,x,ry,Q.front+0.05,.015);
+  const s=Q.seat;box(-2.6*s,3.5*s,Q.riser+Q.step,Q.riser+Q.step+0.8,Q.front+Q.pitch+0.1,Q.front+Q.pitch+0.9,M("#15161c"));
+  box(-2.2*s,3.1*s,Q.riser+Q.step+0.8,Q.riser+Q.step+0.86,Q.front+Q.pitch+0.15,Q.front+Q.pitch+0.85,M("#20222b",{emissive:"#2b3a6a",emissiveIntensity:.4}));
+  // ściana za podwyższeniem (pod balkonem) z drzwiami w rogach
+  box(L,Rr,0,B.floor-0.45,Q.wall,Q.wall+0.1,m.wall);
+  [[L+0.2,L+1.6],[Rr-1.6,Rr-0.2]].forEach(([a,b])=>{box(a,b,Q.riser+2*Q.step,Q.riser+2*Q.step+2.1,Q.wall-0.02,Q.wall,m.black);box((a+b)/2-.2,(a+b)/2+.2,Q.riser+2*Q.step+2.25,Q.riser+2*Q.step+2.42,Q.wall-0.03,Q.wall,m.exit)});
+  // balkon: biały front z poręczą, stopnie rzędów, galerie wzdłuż ścian bocznych
+  const y0=B.floor-0.35,zf=B.front,pt=B.floor+B.parapet;
+  box(L,Rr,y0,pt,zf-0.14,zf,white);box(L,Rr,y0-0.02,y0,zf,Q.wall,white);bar(L,B.floor+0.95,zf-0.07,Rr,B.floor+0.95,zf-0.07,.02);for(let x=0.6;x<Rr;x+=1.2){bar(x,pt,zf-0.07,x,B.floor+0.95,zf-0.07,.012);bar(-x,pt,zf-0.07,-x,B.floor+0.95,zf-0.07,.012)}
+  B.rows.forEach((N,kk)=>{const y=B.floor+kk*B.rise,z0=zf+kk*B.pitch+(kk?B.firstBack-0.55:0),z1=kk===B.rows.length-1?back:zf+(kk+1)*B.pitch+B.firstBack-0.55;box(L,Rr,y0,y,z0,z1,m.floor);box(L,Rr,y-0.02,y,z0,z0+0.03,m.edge)});
+  [[L,L+B.wing],[Rr-B.wing,Rr]].forEach(([a,b])=>{box(a,b,y0,pt,B.wingTo,zf,white);const xi=a===L?b:a;bar(xi,B.floor+0.95,B.wingTo,xi,B.floor+0.95,zf,.02);
+   const x=a===L?b-0.3:a+0.3;box(x-.22,x+.22,B.floor+1.5,B.floor+1.95,B.wingTo+0.3,B.wingTo+0.75,m.black)});
+  // ekran, nagłośnienie i stół na scenie
+  const S=D.screen;box(-S.width/2,S.width/2,SH+S.bottom,SH+S.bottom+S.height,S.z-0.03,S.z,M("#cfd0d6",{roughness:1}));
+  [-1,1].forEach(d=>{const x=d*4.0;box(x-.3,x+.3,SH,SH+0.6,-0.7,-0.15,m.black);box(x-.24,x+.24,SH+0.6,SH+1.45,-0.65,-0.2,m.black)});
+  box(1.6,3.2,SH,SH+0.8,-1.6,-0.9,M("#0c0c10"));
+ },
+ src:'Liczba miejsc i numeracja pochodzą z <a href="https://dkrsl.pl/plan-sali/">planu sali widowiskowej</a> opublikowanego przez Dom Kultury (2022): 349 miejsc, parter 206 i balkon 143. Sala nie publikuje rysunków technicznych, więc wymiary policzyłem ze zdjęć sali ze <a href="https://dkrsl.pl/wynajem/">strony wynajmu</a> i ze zdjęcia sceny zrobionego z przodu balkonu. Zdjęcie nie ma danych obiektywu: położenie aparatu wyliczyłem z rozstawu krzeseł, a skalę daje szerokość krzesła z odstępem (58 cm). To szacunek: przed sprzedażą biletów trzeba go sprawdzić pomiarem.',
+ dims:[
+  ["Widownia","349 miejsc: parter rzędy I–XI (206), balkon rzędy I–VII (143)","plan sali (2022)"],
+  ["Rozstaw krzeseł","ok. 58 cm (przyjęty; od niego zależy skala całego modelu)","zdjęcie sceny z balkonu"],
+  ["Parter","płaski, krzesła luzem w łuku o promieniu ok. 24 m, rzędy co ok. 1,0 m, rząd I ok. 3,7 m od krawędzi sceny","zdjęcie sceny z balkonu"],
+  ["Scena nad podłogą","ok. 0,87 m: 6 stopni po ok. 14,5 cm przez całą szerokość sceny","zdjęcie sceny z balkonu"],
+  ["Otwór sceny","ok. 7,7 m szerokości i ok. 4,9 m wysokości; przy scenie ściany zwężają się z ok. 12,5 m do ok. 8,7 m","zdjęcie sceny z balkonu"],
+  ["Podwyższenie z tyłu","rzędy IX–XI za barierką: ok. 0,45 m nad parterem, dalej ok. 15 cm na rząd","zdjęcie sali ze sceny"],
+  ["Balkon","przód ok. 3,5 m nad parterem, nad rzędem X (linia przerywana na planie); rzędy co ok. 0,88 m, każdy ok. 25 cm wyżej","zdjęcie sali ze sceny i z balkonu"],
+  ["Sufit","ok. 6,3 m nad parterem przy scenie, ok. 7,5 m nad balkonem","zdjęcia sali"]
+ ],
+ assume:["Numeracja jak na planie sali: parter rzędy I–XI, balkon rzędy I–VII. Miejsce nr 1 przyjęte po prawej stronie patrząc na scenę.",
+  "Rzędy I–VIII to krzesła luzem na płaskiej podłodze, ustawione w łagodnym łuku jak na zdjęciu. Rzędy IX–XI stoją na podwyższeniu za barierką; w rzędach IX i X środek zajmuje stół akustyka.",
+  "Przy innym ustawieniu krzeseł (np. stoliki) model nie obowiązuje."],
+ check:["Skala i wysokości: wysokość sceny (wyszło ok. 87 cm, 6 stopni), wysokość podwyższenia i balkonu, odstęp między rzędami. Wystarczy dalmierz i kilka pomiarów.",
+  "Kierunek numeracji miejsc: od prawej czy od lewej strony patrząc na scenę."],
+ stubNote:"Numeracja jak na planie sali. Ceny i sprzedane miejsca są przykładowe."
+};
+
 /* ================= Stan ================= */
 let V=null,seats=[],nRows=0,R=null;
 const st={people:"all",house:false,zoom:false,top:false,colors:"avail",yaw:0,yawOff:0,pitchOff:0,oyaw:.55,oel:.95,orad:30};
@@ -438,12 +547,17 @@ function metrics(s){
  const dx=T.x-s.ex,dz=T.z-s.ez,L2=dx*dx+dz*dz;
  let c=Infinity,hid=-Infinity;
  for(const p of seats){
-  if(p.zb>=s.zb)continue;
-  const px=p.ex,pz=p.zb-0.24,t=((px-s.ex)*dx+(pz-s.ez)*dz)/L2;
+  if(p.zb>=s.zb||p.floor>s.ey)continue; // widzowie przed nami, ale nie nad nami (balkon nad parterem)
+  const px=p.ex,pz=p.ez+0.04,t=((px-s.ex)*dx+(pz-s.ez)*dz)/L2;
   if(t<=0||t>=1)continue;
   if(Math.hypot(s.ex+t*dx-px,s.ez+t*dz-pz)>0.28)continue;
   c=Math.min(c,s.ey+t*(T.y-s.ey)-p.ey);
   hid=Math.max(hid,s.ey+(p.ey+HEAD-s.ey)/t-SH);
+ }
+ for(const b of (V.blockers?V.blockers():[])){
+  if(s.ez<=b.z)continue;const t=(b.z-s.ez)/dz;if(t<=0||t>=1)continue;
+  const x=s.ex+t*dx,yl=s.ey+t*(T.y-s.ey);if(x<b.x0||x>b.x1||yl<b.y0)continue;
+  c=Math.min(c,yl-(b.top-HEAD));hid=Math.max(hid,s.ey+(b.top-s.ey)/t-SH);
  }
  const dist=Math.hypot(s.ex,s.ez+1);
  const ang=Math.atan2(s.ex,s.ez+1)*180/Math.PI;
@@ -463,19 +577,19 @@ const svg=$("map"),u=v=>+(v*10).toFixed(1);
 let rects=[];
 function drawPlan(){
  const D=V.data,W=D.walls,S=D.stage,a=S.apronWidth/2,pw=S.portalWidth/2,pl=pw+S.pillarWidth,pf=W.portalFace;
- const x0=u(W.left)-18.6,x1=u(W.right)+18.6,y0=u(pf-1.5),y1=u(W.back)+4.2;
+ const x0=u(W.left)-18.6,x1=u(W.right)+18.6,y0=u(pf-1.5),y1=u(V.planBack?V.planBack():W.back)+4.2;
  svg.setAttribute("viewBox",`${x0} ${y0} ${+(x1-x0).toFixed(1)} ${+(y1-y0).toFixed(1)}`);
  let h=`<defs><linearGradient id="gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4f63ff" stop-opacity=".35"/><stop offset="1" stop-color="#4f63ff" stop-opacity="0"/></linearGradient>
  <pattern id="hatch" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0v3" stroke="#27317a" stroke-width="1"/></pattern></defs>`;
  h+=`<rect x="${u(-S.width/2)}" y="${y0}" width="${u(S.width)}" height="${+(u(pf)-y0).toFixed(1)}" fill="#11173f"/>`;
  h+=`<rect x="${u(-pl)}" y="${u(pf-S.portalDepth)}" width="${u(pl-pw)}" height="${u(S.portalDepth)}" fill="#4f63ff"/><rect x="${u(pw)}" y="${u(pf-S.portalDepth)}" width="${u(pl-pw)}" height="${u(S.portalDepth)}" fill="#4f63ff"/>`;
- h+=`<rect x="${u(W.left)}" y="${u(pf)}" width="${u(W.right-W.left)}" height="${u(W.back-pf)}" fill="#0b113a" stroke="#27317a" stroke-width=".8"/>`;
+ h+=`<rect x="${u(W.left)}" y="${u(pf)}" width="${u(W.right-W.left)}" height="${u((V.data.rear?V.data.rear.wall:W.back)-pf)}" fill="#0b113a" stroke="#27317a" stroke-width=".8"/>`;
  h+=`<rect x="${u(-a)}" y="${u(pf)}" width="${u(2*a)}" height="${u(-pf)}" fill="#1c2466"/><rect x="${u(-a)}" y="0" width="${u(2*a)}" height="22" fill="url(#gl)"/>`;
  h+=`<text x="0" y="${+(u(pf)/2+2.5).toFixed(1)}" text-anchor="middle" style="font-size:7px;fill:#eef0ff">scena</text>`;
  h+=V.plan(u);
- for(let r=1;r<=nRows;r++){const s=byRow(r)[0],y=u(s.zb-.22)+2;h+=`<text x="${u(W.left)-2.1}" y="${y}" text-anchor="end">${s.short}</text><text x="${u(W.right)+1.6}" y="${y}" text-anchor="start">${s.short}</text>`}
+ for(let r=1;r<=nRows;r++){const s=byRow(r)[0];if(!s)continue;const y=u(s.pz-.22)+2;h+=`<text x="${u(W.left)-2.1}" y="${y}" text-anchor="end">${s.short}</text><text x="${u(W.right)+1.6}" y="${y}" text-anchor="start">${s.short}</text>`}
  h+=`<path id="cone" fill="#4f63ff" fill-opacity=".28" stroke="#86a0ff" stroke-width=".5"/>`;
- h+=seats.map(s=>`<rect class="st" data-i="${s.i}" x="${u(s.x-.23)}" y="${u(s.zb-.42)}" width="4.6" height="4" rx=".9"/>`).join("");
+ h+=seats.map(s=>`<rect class="st" data-i="${s.i}" x="${u(s.x-.23)}" y="${u(s.pz-.42)}" width="4.6" height="4" rx=".9"/>`).join("");
  h+=`<rect id="selr" width="6.4" height="5.8" rx="1.4" fill="none" stroke="#fff" stroke-width="1.1"/>`;
  svg.innerHTML=h;
  rects=[...svg.querySelectorAll("rect.st")];
@@ -487,7 +601,7 @@ function paintMap(){
   el.setAttribute("fill",f);
  });
  const s=st.sel,sr=$("selr");
- sr.setAttribute("x",u(s.x)-3.2);sr.setAttribute("y",u(s.zb-.22)-2.9);
+ sr.setAttribute("x",u(s.x)-3.2);sr.setAttribute("y",u(s.pz-.22)-2.9);
  $("legend").innerHTML=st.colors==="vis"
   ?["A","B","C"].map(z=>`<span><i style="background:${ZCOL[z]}"></i>${z}: widok ${ZTXT[z]}</span>`).join("")
   :`<span><i style="background:#cf9f66"></i>Wolne</span><span><i style="background:#343a62"></i>Sprzedane</span><span><i style="background:#fff"></i>Twoje miejsce</span>`;
@@ -497,13 +611,13 @@ function drawCone(){
  const c=$("cone");if(!c)return;
  if(st.top){c.setAttribute("d","");return}
  const s=st.sel,hf=hfov()/2*Math.PI/180,len=3.6,y=st.yaw;
- const p=a=>`${u(s.ex+Math.sin(a)*len)} ${u(s.ez-Math.cos(a)*len)}`;
- c.setAttribute("d",`M${u(s.ex)} ${u(s.ez)}L${p(y-hf)}L${p(y+hf)}Z`);
+ const pz=s.pz-0.28,p=a=>`${u(s.ex+Math.sin(a)*len)} ${u(pz-Math.cos(a)*len)}`;
+ c.setAttribute("d",`M${u(s.ex)} ${u(pz)}L${p(y-hf)}L${p(y+hf)}Z`);
 }
 function svgPoint(e){const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;return pt.matrixTransform(svg.getScreenCTM().inverse())}
 svg.addEventListener("click",e=>{
  const p=svgPoint(e),x=p.x/10,z=p.y/10;let best=null,bd=.75;
- for(const s of seats){const d=Math.hypot(s.x-x,s.zb-.22-z);if(d<bd){bd=d;best=s}}
+ for(const s of seats){const d=Math.hypot(s.x-x,s.pz-.22-z);if(d<bd){bd=d;best=s}}
  if(best)select(best);
 });
 
@@ -599,16 +713,18 @@ function build3D(){
  const iTorso=mk(new T.CapsuleGeometry(.17,.32,4,10),M("#ffffff",{roughness:.95})),iHead=mk(new T.SphereGeometry(.105,16,12),M("#ffffff",{roughness:.8}));
  const hair=["#2b1d16","#3b2a1f","#151112","#5a4632","#8d7f70","#c9b08a","#4a3b30"],cloth=["#25304f","#3c3c46","#5b2b2b","#2f3d33","#4a4a52","#6b5a44","#20232a","#7a7f8a","#5a5f88"];
  const white=new T.Color("#ffffff");
- seats.forEach(s=>{const y=s.floor;s.c3=new T.Color(s.col);
-  o.rotation.set(0,0,0);o.scale.set(1,1,1);
-  o.position.set(s.x,y+.43,s.zb-.27);o.updateMatrix();iSeat.setMatrixAt(s.i,o.matrix);iSeat.setColorAt(s.i,s.c3);
-  o.position.set(s.x,y+.2,s.zb-.25);o.updateMatrix();iBase.setMatrixAt(s.i,o.matrix);
-  o.position.set(s.x,y+.72,s.zb-.05);o.rotation.set(-.16,0,0);o.updateMatrix();iBack.setMatrixAt(s.i,o.matrix);iBack.setColorAt(s.i,s.c3);
+ // pozycja względem fotela: dz w stronę sceny, obrócona o kąt fotela (krzesła w łuku)
+ const at=(s,y,dz)=>{const r=s.rot||0;o.position.set(s.x+dz*Math.sin(r),y,s.zb+dz*Math.cos(r))};o.rotation.order="YXZ";
+ seats.forEach(s=>{const y=s.floor,r=s.rot||0;s.c3=new T.Color(s.col);
+  o.rotation.set(0,r,0);o.scale.set(1,1,1);
+  at(s,y+.43,-.27);o.updateMatrix();iSeat.setMatrixAt(s.i,o.matrix);iSeat.setColorAt(s.i,s.c3);
+  at(s,y+.2,-.25);o.updateMatrix();iBase.setMatrixAt(s.i,o.matrix);
+  at(s,y+.72,-.05);o.rotation.set(-.16,r,0);o.updateMatrix();iBack.setMatrixAt(s.i,o.matrix);iBack.setColorAt(s.i,s.c3);
   iTorso.setColorAt(s.i,new T.Color(cloth[s.i*7%cloth.length]));iHead.setColorAt(s.i,new T.Color(hair[s.i*5%hair.length]));});
  function people(){
   seats.forEach(s=>{const show=s!==st.sel&&(st.people==="all"||(st.people==="sold"&&s.sold));const k=show?1:0;
-   o.rotation.set(0,0,0);o.scale.set(1.15*k,1*k,.72*k);o.position.set(s.x,s.floor+.8,s.zb-.2);o.updateMatrix();iTorso.setMatrixAt(s.i,o.matrix);
-   o.scale.set(k,1.12*k,1.05*k);o.position.set(s.x,s.ey+.02,s.zb-.24);o.updateMatrix();iHead.setMatrixAt(s.i,o.matrix);
+   o.rotation.set(0,s.rot||0,0);o.scale.set(1.15*k,1*k,.72*k);at(s,s.floor+.8,-.2);o.updateMatrix();iTorso.setMatrixAt(s.i,o.matrix);
+   o.scale.set(k,1.12*k,1.05*k);at(s,s.ey+.02,-.24);o.updateMatrix();iHead.setMatrixAt(s.i,o.matrix);
    iSeat.setColorAt(s.i,s===st.sel?white:s.c3);iBack.setColorAt(s.i,s===st.sel?white:s.c3);});
   [iTorso,iHead].forEach(x=>x.instanceMatrix.needsUpdate=true);[iSeat,iBack].forEach(x=>x.instanceColor.needsUpdate=true);
  }
@@ -666,7 +782,7 @@ function build3D(){
 /* ================= Sala i sterowanie ================= */
 function setVenue(key,seatId){
  V=VENUES[key];
- seats=V.seats().map((s,i)=>Object.assign(s,{i,id:`r${s.key}-m${s.n}`,ex:s.x,ey:s.floor+EYE,ez:s.zb-0.28}));
+ seats=V.seats().map((s,i)=>Object.assign(s,{i,id:`r${s.key}-m${s.n}`,ex:s.x-0.28*Math.sin(s.rot||0),ey:s.floor+EYE,ez:s.zb-0.28*Math.cos(s.rot||0),pz:s.pz??s.zb}));
  nRows=Math.max(...seats.map(s=>s.r));
  seats.forEach(s=>s.m=metrics(s));
  let rs=11;const rnd=()=>(rs=rs*16807%2147483647)/2147483647;
