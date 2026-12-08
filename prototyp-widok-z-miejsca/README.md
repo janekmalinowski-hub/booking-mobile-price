@@ -47,6 +47,26 @@ widokZMiejsca.ustawStanMiejsc([{id: "r1-m9", stan: "weszlo"}], {resetuj: false})
 widokZMiejsca.ustawStanMiejsc({"r1-m9": "weszlo", "rb1-m11": "czeka"});           // obiekt id → stan
 ```
 
+#### Animacja wejść: `animuj: true`
+
+```js
+widokZMiejsca.ustawStanMiejsc(lista, {sala: "bielszowice", animuj: true});
+// → jak wyżej, plus animowane: liczba widzów, którzy właśnie idą na miejsce
+```
+
+- Animowane są tylko miejsca, które od **poprzedniego** wywołania zmieniły się na `weszlo`. Pierwsze wywołanie po wczytaniu strony albo po zmianie sali (także przez `sala` w opcjach) tylko ustawia stan, bez animacji.
+- Widz pojawia się w drzwiach swojego sektora, idzie przejściem do rzędu, bokiem między fotelami do swojego miejsca i siada; potem jest zwykłym siedzącym widzem. Pod idącym jest zielone kółko, żeby było go widać także z daleka. Przejście trwa ok. 15–30 s (miejsca tuż przy drzwiach krócej, żeby nikt nie szedł nienaturalnie wolno).
+- Kilka wejść naraz rusza co 0,5–1 s. W drodze i w kolejce jest najwyżej 40 osób; nadmiar siada od razu.
+- Bez animacji, gdy w systemie włączone jest ograniczenie ruchu (`prefers-reduced-motion`), gdy karta jest w tle, albo gdy w widoku wybrano „Komplet” lub „Pusta sala” zamiast „Weszli”. Po powrocie karty z tła wszyscy w drodze od razu siedzą. Jeśli miejsce w kolejnym wywołaniu przestaje być `weszlo`, idący znika.
+- Działa w widoku z miejsca i w widoku z góry. Idący to osobne instancje (`InstancedMesh`), więc koszt jest stały. Gdy nikt nie idzie, strona nic nie rysuje; gdy ruszają się tylko idący, rysuje ok. 30 klatek na sekundę.
+- `wejsciaWToku()`: ile osób jest jeszcze w drodze albo w kolejce.
+
+Trasy są w danych sali (`VENUES[klucz].ruch`): dla każdego sektora lista przejść `{x, start: [[x, y, z], …], brzeg?}`. `start` to droga od drzwi do początku przejścia; dalej trasa schodzi albo wchodzi przejściem `x` przez kolejne rzędy. Widz wybiera przejście najbliższe swojemu miejscu. Drzwi i przejścia są oszacowane (lista „Do sprawdzenia na miejscu”):
+
+- Gliwicka 120: drzwi pośrodku tylnej ściany, przejście środkowe ze stopniami.
+- Resursa: wejście przejściem pod amfiteatrem od tyłu sali; parter idzie przejściem środkowym, amfiteatr bocznymi schodami od parteru.
+- DK Bielszowice: parter wchodzi drzwiami w tylnych narożnikach (na poziomie podwyższenia) i przejściami przy ścianach bocznych, balkon drzwiami w tylnych narożnikach balkonu. Balustrada podwyższenia ma w modelu przerwy przy ścianach, tam gdzie schodzi się na parter.
+
 Inne funkcje:
 
 - `listaMiejsc()`: wszystkie miejsca bieżącej sali `{id, sektor, rzad, miejsce, etykieta, stan}`, do zbudowania mapowania z `plany_sal`;
@@ -64,6 +84,7 @@ Gdy strona jest w ramce (`iframe`), te same funkcje działają przez `postMessag
 ramka.contentWindow.postMessage({typ: "widok-z-miejsca", metoda: "ustawStanMiejsc",
   args: [lista, {sala: "bielszowice"}], id: 1}, "*");
 // odpowiedź: {typ: "widok-z-miejsca-odpowiedz", id: 1, wynik, blad}
+// z animacją wejść: args: [lista, {sala: "bielszowice", animuj: true}]
 ```
 
 Strona przyjmuje te wiadomości od każdej strony, która ją osadzi; zmieniają one tylko to, co pokazuje widok, nic nie zapisują. Do panelu organizatora warto i tak ograniczyć osadzanie do własnej domeny.
@@ -106,4 +127,5 @@ Najważniejsze wymiary: scena ok. 0,87 m (6 stopni przez całą szerokość), rz
 - Resursa: jeden pomiar dalmierzem (np. krawędź sceny – front amfiteatru, w modelu ok. 10 m) potwierdzi albo przeskaluje cały model. Do tego wysokość pierwszego podestu i stopni amfiteatru oraz kierunek numeracji miejsc.
 - Na parterze Resursy wszystkie miejsca wychodzą w strefie C: podłoga jest płaska, więc głowa z przodu zasłania dół sceny. To zgodne z geometrią, ale warto porównać z kilkoma zdjęciami z foteli.
 - DK Bielszowice: wysokość sceny (w modelu ok. 87 cm), wysokość podwyższenia i przodu balkonu, odstęp między rzędami parteru i kierunek numeracji miejsc. Parter jest płaski, więc większość miejsc parteru wychodzi w strefie C.
+- Wejścia do animacji wejść (wszystkie trzy sale są oszacowane): którymi drzwiami widzowie naprawdę wchodzą i którymi przejściami idą. Gliwicka 120: czy poza drzwiami pośrodku tylnej ściany wchodzi się też z przodu sali. Resursa: czy amfiteatr ma też wejścia od góry. DK Bielszowice: gdzie są drzwi na parter i na balkon i czy przy ścianach parteru jest przejście (w modelu skrajne krzesła stoją ok. 20–50 cm od ściany).
 - We wszystkich salach: 3–5 zdjęć z zapisanych miejsc do porównania z widokiem z modelu.
