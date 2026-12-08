@@ -23,6 +23,13 @@ Każda sala to jeden obiekt w `VENUES` w skrypcie:
 
 Silnik (widok z fotela, głowy, strefy, plan, bilet) jest wspólny.
 
+## Użycie poza bileterią (np. skaner biletów)
+
+- Pliki: wszystko jest w `index.html` (HTML, CSS i JS, bez builda). Biblioteka: three.js 0.149.0 z jsDelivr (`build/three.min.js`, globalny `THREE`). Fotele i widzowie to `InstancedMesh`, plan 2D to SVG.
+- Układ sali nie pochodzi z tekstu `plany_sal`. Każda sala to obiekt `VENUES[klucz]` (`gliwicka`, `resursa`, `bielszowice`): `seats()` generuje miejsca z liczb przepisanych z planów sal, a `data` trzyma geometrię w metrach (scena, rzędy, wysokości podłóg, balkon). Tekst planu daje listę i numerację miejsc, ale nie geometrię, więc do modelu 3D sala i tak potrzebuje `data`. Przy łączeniu z `plany_sal` trzeba dopasować numerację; tu miejsce nr 1 jest po prawej stronie patrząc na scenę.
+- Miejsce: obiekt `{key, n, sec, label, x, zb, floor, …}`. `key` to rząd (`"5"`, balkon w Bielszowicach `"b1"`–`"b7"`, w Resursie ostatni rząd parteru `"9p"`), `n` to numer, `sec` to sekcja (`"parter"`, `"balkon"`). Identyfikator: `r{key}-m{n}`, w adresie `#sala/r{key}-m{n}`, np. `#bielszowice/rb1-m11`.
+- Stan miejsc jest dziś przykładowy: losowe `s.sold` przy wczytaniu sali. Tryb „Sprzedane” pokazuje widzów tylko na zajętych miejscach, a plan 2D koloruje je w `paintMap()`. Nie ma publicznego API do ustawiania stanu z zewnątrz: obiekt `api` (`goTo`, `req`, `people`, `lights`, `destroy`) jest w domknięciu. Do pokazania wypełniania sali wystarczy dodać funkcję, która dla `id` ustawi stan i kolor miejsca, a potem wywoła `people()`, `req()` i `paintMap()`. Przykładowe mapowanie stanów skanera: `weszlo` → widz na fotelu, `czeka` → fotel zajęty bez widza, `brak` → wolne.
+
 ## Gliwicka 120: skąd są dane
 
 - Wymiary: rysunki techniczne ze strony wynajmu Sceny Gliwicka 120 (rzut sali 1:150, przekrój 1:150, rzut sceny 1:100, widoki sceny 1:50).
