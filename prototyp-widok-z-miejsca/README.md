@@ -59,7 +59,7 @@ widokZMiejsca.ustawStanMiejsc(lista, {sala: "bielszowice", animuj: true});
 - Kilka wejść naraz rusza co 0,5–1 s. W drodze i w kolejce jest najwyżej 40 osób; nadmiar siada od razu.
 - Bez animacji, gdy w systemie włączone jest ograniczenie ruchu (`prefers-reduced-motion`), gdy karta jest w tle, albo gdy w widoku wybrano „Komplet” lub „Pusta sala” zamiast „Weszli”. Po powrocie karty z tła wszyscy w drodze od razu siedzą. Jeśli miejsce w kolejnym wywołaniu przestaje być `weszlo`, idący znika.
 - Działa w widoku z miejsca i w widoku z góry. Idący to osobne instancje (`InstancedMesh`), więc koszt jest stały. Gdy nikt nie idzie, strona nic nie rysuje; gdy ruszają się tylko idący, rysuje ok. 30 klatek na sekundę.
-- `wejsciaWToku()`: ile osób jest jeszcze w drodze albo w kolejce.
+- `wejsciaWToku()`: ile osób jest jeszcze w drodze albo w kolejce (także do teleportu).
 
 **Moneta i „ka-ching”.** Gdy widz usiądzie, nad jego głową wyskakuje kręcąca się złota moneta i znika z iskierkami (ok. 1,2 s), a strona gra dźwięk kasy „ka-ching”. Moneta to prosty model w 3D, a dźwięk powstaje w przeglądarce (Web Audio), bez plików i bez cudzych nagrań. Brzmi jak stara mechaniczna kasa: stuk klawisza i zapadki, mosiężny dzwonek i wysuwana szuflada z brzękiem monet; wysokość zmienia się lekko przy każdym odtworzeniu. Kilka monet w odstępie poniżej 0,25 s daje jeden dźwięk.
 
@@ -75,11 +75,29 @@ widokZMiejsca.dzwiek(false);   // wycisza (dzwiek(true) włącza z powrotem)
 - Gdy dźwięk jest zablokowany, w widoku pojawia się przycisk „Włącz dźwięk”; jedno dotknięcie go odblokowuje. Potem ten sam przycisk (ikona głośnika) wycisza i włącza dźwięk. Przycisk widać dopiero wtedy, gdy ktoś użył animacji z dźwiękiem. Safari na iPhonie może wymagać dotknięcia w samej ramce, więc tam ten przycisk jest potrzebny.
 - Bez animacji (ograniczenie ruchu, karta w tle, nadmiar ponad 40 osób) nie ma ani monety, ani dźwięku.
 
+**Neonowe przełączniki (np. na ekranie artysty).** Gdy działa animacja wejść (`animuj: true` albo „Symulacja wejść”), po prawej stronie widoku 3D pojawiają się dwa przełączniki w kształcie neonów:
+
+- **„$”**: świeci, to nad siadającym widzem wyskakuje moneta i gra „ka-ching”; zgaszony, to widzowie siadają bez monety i bez dźwięku. Zapalenie „$” włącza też dźwięk (i odblokowuje go, bo to dotknięcie strony). Przycisk z głośnikiem zostaje do samego wyciszenia dźwięku, gdy moneta ma zostać; przy zgaszonym „$” jest schowany.
+- **Idący człowiek**: świeci, to widzowie idą na miejsca; zgaszony, to „teleportują się”: na fotelu błyska krótki słup zielonego światła (ok. 0,8 s) i widz od razu siedzi. Kilka osób naraz pojawia się co ok. 0,3–0,5 s. Zgaszenie w trakcie przenosi od razu na miejsca wszystkich, którzy są w drodze.
+
+Ustawienie pamięta przeglądarka (`localStorage`, klucz `widokZMiejsca.efekty`), więc zostaje po odświeżeniu ekranu artysty. Każda zmiana trafia też do strony nadrzędnej jako `{typ: "widok-z-miejsca-efekty", monety, chodzenie}`. Z zewnątrz:
+
+```js
+widokZMiejsca.efekty();                                   // → {monety: true, chodzenie: true}
+widokZMiejsca.efekty({monety: false});                    // bez monet i dźwięku
+widokZMiejsca.efekty({chodzenie: false});                 // teleport zamiast chodzenia
+widokZMiejsca.przelaczniki(false);                        // schowa neony (np. w panelu organizatora)
+widokZMiejsca.przelaczniki(true);                         // pokaże je od razu, jeszcze przed pierwszym wejściem
+widokZMiejsca.przelaczniki(null);                         // wraca do domyślnego: widać je, gdy działa animacja wejść
+```
+
+Opcje `moneta` i `dzwiek` w `ustawStanMiejsc` dalej działają; moneta pojawia się tylko wtedy, gdy pozwalają na nią i opcja, i „$”.
+
 **Symulacja wejść.** Przycisk „Symulacja wejść” w widoku 3D pokazuje animację bez skanera. Bilety biorą się z przykładowej sprzedaży, a widzowie wchodzą po kolei, co 1–3 s, czasem po kilka osób naraz. Drugie kliknięcie zatrzymuje symulację; zatrzymuje ją też zmiana sali.
 
 Trasy są w danych sali (`VENUES[klucz].ruch`): dla każdego sektora lista przejść `{x, start: [[x, y, z], …], brzeg?, rzedy?}`. `start` to droga od drzwi do początku przejścia; dalej trasa schodzi albo wchodzi przejściem `x` przez kolejne rzędy. Widz wybiera przejście najbliższe swojemu miejscu. Drzwi i przejścia są oszacowane (lista „Do sprawdzenia na miejscu”):
 
-- Gliwicka 120: drzwi w lewej ścianie przy scenie, na dolnym końcu korytarza wzdłuż lewej ściany. Korytarz to pochylnia bez stopni (wg informacji od bileterii i zdjęcia sali), kończy się na poziomie rzędu XII. Do rzędów idzie się przez posadzkę przed sceną i przejściem środkowym ze stopniami; lewy blok rzędu XII idzie pochylnią. Drzwi pośrodku tylnej ściany prowadzą do garderoby, więc nikt nimi nie wchodzi. Przejście z opcją `rzedy: ["12"]` obsługuje tylko podane rzędy.
+- Gliwicka 120 (wg informacji od bileterii): widzowie wychodzą spod widowni korytarzem wzdłuż lewej ściany. Korytarz jest płaski, na poziomie posadzki; w modelu wylot jest pod rzędem XII (tam lewy blok poszerza się do ściany), a dalej korytarz biegnie obok podestów rzędów XI–I, za balustradą, do posadzki przed sceną. Stamtąd do rzędów idzie się przejściem środkowym ze stopniami. Drzwi w lewej ścianie przy scenie są tylko ewakuacyjne, drzwi pośrodku tylnej ściany prowadzą do garderoby, a po prawej stronie drzwi nie ma. Opcja `rzedy: ["12"]` (przejście tylko dla podanych rzędów) jest w silniku, ale żadna sala jej teraz nie używa.
 - Resursa: wejście przejściem pod amfiteatrem od tyłu sali; parter idzie przejściem środkowym, amfiteatr bocznymi schodami od parteru.
 - DK Bielszowice: parter wchodzi drzwiami w tylnych narożnikach (na poziomie podwyższenia) i przejściami przy ścianach bocznych, balkon drzwiami w tylnych narożnikach balkonu. Balustrada podwyższenia ma w modelu przerwy przy ścianach, tam gdzie schodzi się na parter.
 
@@ -143,5 +161,5 @@ Najważniejsze wymiary: scena ok. 0,87 m (6 stopni przez całą szerokość), rz
 - Resursa: jeden pomiar dalmierzem (np. krawędź sceny – front amfiteatru, w modelu ok. 10 m) potwierdzi albo przeskaluje cały model. Do tego wysokość pierwszego podestu i stopni amfiteatru oraz kierunek numeracji miejsc.
 - Na parterze Resursy wszystkie miejsca wychodzą w strefie C: podłoga jest płaska, więc głowa z przodu zasłania dół sceny. To zgodne z geometrią, ale warto porównać z kilkoma zdjęciami z foteli.
 - DK Bielszowice: wysokość sceny (w modelu ok. 87 cm), wysokość podwyższenia i przodu balkonu, odstęp między rzędami parteru i kierunek numeracji miejsc. Parter jest płaski, więc większość miejsc parteru wychodzi w strefie C.
-- Wejścia do animacji wejść: którymi drzwiami widzowie naprawdę wchodzą i którymi przejściami idą. Gliwicka 120 (wejście poprawione wg informacji od bileterii): czy drzwi po prawej przy scenie też są wejściem dla widzów, na jakiej wysokości kończy się pochylnia i czy z jej końca wchodzi się tylko do rzędu XII. Resursa: czy amfiteatr ma też wejścia od góry. DK Bielszowice: gdzie są drzwi na parter i na balkon i czy przy ścianach parteru jest przejście (w modelu skrajne krzesła stoją ok. 20–50 cm od ściany).
+- Wejścia do animacji wejść: którymi drzwiami widzowie naprawdę wchodzą i którymi przejściami idą. Gliwicka 120 (wejście wg informacji od bileterii: płaski korytarz spod widowni): gdzie dokładnie korytarz wychodzi spod widowni (w modelu pod rzędem XII) i jak wygląda balustrada nad korytarzem. Resursa: czy amfiteatr ma też wejścia od góry. DK Bielszowice: gdzie są drzwi na parter i na balkon i czy przy ścianach parteru jest przejście (w modelu skrajne krzesła stoją ok. 20–50 cm od ściany).
 - We wszystkich salach: 3–5 zdjęć z zapisanych miejsc do porównania z widokiem z modelu.

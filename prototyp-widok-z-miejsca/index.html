@@ -100,7 +100,23 @@ pre{overflow:auto;max-height:340px;font-size:13px;background:#05071a;padding:12p
 .venues button span{font-size:12px;font-weight:400;color:var(--mute)}
 @media (max-width:480px){.venues button{padding:6px 10px;font-size:14px}}
 .venues button[aria-pressed=true] span{color:#e6e9ff}
-@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+/* neonowe przełączniki efektów wejść: „$” (moneta i dźwięk) i idący człowiek (animacja wchodzenia) */
+.neon{position:absolute;right:12px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:10px}
+.neon[hidden]{display:none}
+.neon button{width:56px;height:56px;padding:0;border-radius:14px;border:1px solid #232850;background:rgba(4,6,18,.82);cursor:pointer;display:grid;place-items:center;--c:#ffd34d;--g:#ff9f1a;--off:#4d4128}
+.neon #nChod{--c:#7dffc2;--g:#1fbf74;--off:#27473a}
+.neon svg{width:40px;height:40px;fill:none;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+.neon .t{stroke:var(--off);stroke-width:2.6}
+.neon .k{stroke:#fff;stroke-opacity:.08;stroke-width:.9}
+.neon [aria-pressed=true]{border-color:var(--g);box-shadow:0 0 18px -4px var(--g),inset 0 0 14px -6px var(--g)}
+.neon [aria-pressed=true] svg{filter:drop-shadow(0 0 1.5px var(--c)) drop-shadow(0 0 4px var(--g)) drop-shadow(0 0 10px var(--g))}
+.neon [aria-pressed=true] .t{stroke:var(--c)}
+.neon [aria-pressed=true] .k{stroke:#fffbe8;stroke-opacity:.95}
+.neon [aria-pressed=false]:hover{border-color:var(--blue)}
+.neon button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.neon .zapal svg{animation:neonOn .55s linear}
+@keyframes neonOn{0%{opacity:.2}10%{opacity:1}18%{opacity:.3}30%{opacity:1}38%{opacity:.55}50%,100%{opacity:1}}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}.neon .zapal svg{animation:none}}
 </style>
 </head>
 <body>
@@ -120,6 +136,10 @@ pre{overflow:auto;max-height:340px;font-size:13px;background:#05071a;padding:12p
 <main class="wrap app">
  <section class="view" id="view" tabindex="0" aria-label="Widok 3D z wybranego miejsca. Strzałki zmieniają miejsce.">
   <div class="msg" id="msg">Ładowanie modelu 3D sali…</div>
+  <div class="neon" id="neon" role="group" aria-label="Efekty wejść" hidden>
+   <button id="nMon" aria-pressed="true" aria-label="Monety i dźwięk"></button>
+   <button id="nChod" aria-pressed="true" aria-label="Animacja wchodzenia"></button>
+  </div>
   <div class="ov tl">
    <div class="tag" id="vtag"></div>
    <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -239,15 +259,15 @@ VENUES.gliwicka={
   seatPitch:0.548,aisleSeatLeft:-1.27,aisleSeatRight:1.47,
   /* liczba miejsc [lewy blok, prawy blok] w rzędach I–XVII, wg planu widowni z bileterii */
   rows:[[8,8],[8,9],[8,8],[8,8],[8,8],[8,9],[8,8],[8,8],[8,8],[8,9],[8,9],[11,8],[11,9],[11,9],[11,9],[11,8],[0,9]],
-  /* korytarz wzdłuż lewej ściany: pochylnia bez stopni, od posadzki przy scenie do poziomu rzędu XII; na jej dolnym końcu drzwi wejściowe na salę */
-  sideWalk:{x:-5.54,toZ:12.51,top:2.94},
+  /* korytarz wzdłuż lewej ściany, płaski, na poziomie posadzki: wychodzi spod widowni (spod rzędów XII–XVII, gdzie lewy blok sięga ściany)
+     i biegnie obok podestów rzędów XI–I do posadzki przed sceną. Drzwi w lewej ścianie przy scenie są tylko ewakuacyjne. */
+  sideWalk:{x:-5.54,toZ:12.51},
   door:{z0:0.05,z1:2.05},
   lampStands:[[5.9,2.25],[6.05,7.9],[-6.95,2.25],[-7.05,7.9]]
  },
- /* wejścia (animacja wejść): drzwi w lewej ścianie przy scenie, na dolnym końcu pochylni. Do rzędów idzie się przez posadzkę przed sceną i przejściem
-    środkowym ze stopniami; do lewego bloku rzędu XII pochylnią (kończy się na jego poziomie). Drzwi z tyłu sali prowadzą do garderoby. */
- ruch:{parter:[{x:0.1,start:[[-6.9,0,1.05],[-5.4,0,1.25],[0.1,0,1.6]]},
-  {x:-6.4,rzedy:["12"],start:[[-6.9,0,1.05],[-6.4,0,2.0],[-6.4,0,2.51],[-6.4,2.94,12.51]]}]},
+ /* wejścia (animacja wejść): widzowie wychodzą spod widowni korytarzem wzdłuż lewej ściany (poziom posadzki), idą nim do posadzki przed sceną,
+    a dalej przejściem środkowym ze stopniami do swoich rzędów. Drzwi z tyłu sali prowadzą do garderoby, a drzwi przy scenie są ewakuacyjne. */
+ ruch:{parter:[{x:0.1,start:[[-6.4,0,14.1],[-6.4,0,12.1],[-6.4,0,2.3],[-5.25,0,1.6],[0.1,0,1.6]]}]},
  look:{target:[0,1.35,-2.6],halfX:3.5},
  over:{c:[-.4,1.2,6.5],yaw:.55,el:.95,rad:30},
  pillar:{color:"#2a3cff",emissive:"#1f30ff",glow:.55},
@@ -263,23 +283,28 @@ VENUES.gliwicka={
    xs.forEach((x,j)=>o.push({r,key:String(r),short:roman(r),label:roman(r),n:j+1,x,floor,zb,col:"#cf9f66"}));
   });return o},
  plan(u){const D=this.data,W=D.walls;
-  let h=`<rect x="${u(W.left)}" y="${u(D.firstRiser)}" width="${u(D.sideWalk.x-W.left-.12)}" height="${u(D.sideWalk.toZ-D.firstRiser)}" fill="url(#hatch)"/>`;
-  h+=`<line x1="${u(W.left)}" x2="${u(W.left)}" y1="${u(D.door.z0)}" y2="${u(D.door.z1)}" stroke="#8fa2ff" stroke-width="2"/><text x="${u(W.left)+3}" y="${u((D.door.z0+D.door.z1)/2)+2}" style="font-size:5px">wejście</text>`;
+  const SW=D.sideWalk,cx=u((W.left+SW.x-.12)/2),cy=u((D.firstRiser+SW.toZ)/2);
+  let h=`<rect x="${u(W.left)}" y="${u(D.firstRiser)}" width="${u(SW.x-W.left-.12)}" height="${u(SW.toZ-D.firstRiser)}" fill="#141c4c"/>`;
+  h+=`<line x1="${u(W.left)}" x2="${u(SW.x-.12)}" y1="${u(SW.toZ)}" y2="${u(SW.toZ)}" stroke="#4cc38a" stroke-width="1.5"/><text transform="translate(${cx+1.8} ${cy}) rotate(-90)" text-anchor="middle" style="font-size:5px">korytarz: wejście spod widowni</text>`;
   for(let j=0;j<=16;j++){const z=D.firstRiser+j;h+=`<line x1="${u(W.left)}" x2="${u(W.right)}" y1="${u(z)}" y2="${u(z)}" stroke="#1a2260" stroke-width=".5"/>`}
   return h},
- decor(k){const{T,scene,box,bar,M,m,D}=k,W=D.walls,L=W.left,Rr=W.right,back=W.back,A0=-0.97,A1=1.17,SW=D.sideWalk,rx=SW.x,rampY=z=>Math.max(0,Math.min(1,(z-D.firstRiser)/(SW.toZ-D.firstRiser)))*SW.top;
+ decor(k){const{T,scene,box,bar,M,m,D}=k,W=D.walls,L=W.left,Rr=W.right,back=W.back,A0=-0.97,A1=1.17,SW=D.sideWalk,rx=SW.x;
   // posadzka przed widownią, podesty rzędów, półstopnie w przejściu z listwami LED
   box(L,Rr,-0.2,0,W.portalFace,D.firstRiser,m.floor);
-  D.tiers.forEach((y,j)=>{const z0=D.firstRiser+j,z1=j===15?back:z0+1,xl=z1<=SW.toZ+.01?rx:L;box(xl,Rr,0,y,z0,z1,m.floor);box(xl,Rr,y-0.025,y,z0,z0+0.04,m.edge);
+  D.tiers.forEach((y,j)=>{const z0=D.firstRiser+j,z1=j===15?back:z0+1,nad=z1>SW.toZ+.01;box(rx,Rr,0,y,z0,z1,m.floor);if(nad)box(L,rx,y-.3,y,z0,z1,m.floor);box(nad?L:rx,Rr,y-0.025,y,z0,z0+0.04,m.edge);
    if(j<15){box(A0,A1,y,y+0.14,z1-0.34,z1,m.floor);box(A0+0.25,A1-0.25,y+0.04,y+0.07,z1-0.352,z1-0.342,m.led);box(A0+0.25,A1-0.25,y+0.18,y+0.21,z1-0.012,z1-0.002,m.led)}});
-  // korytarz wzdłuż lewej ściany: pochylnia (bez stopni) z poręczami, drzwi wejściowe przy scenie (po obu stronach sali)
-  {const z0=D.firstRiser,z1=SW.toZ,len=Math.hypot(z1-z0,SW.top),rp=new T.Mesh(new T.BoxGeometry(rx-L,.14,len),m.floor);rp.position.set((L+rx)/2,SW.top/2-.07,(z0+z1)/2);rp.rotation.x=-Math.atan2(SW.top,z1-z0);scene.add(rp)}
-  const wood=M("#b0723a",{roughness:.6});
-  for(let z=D.firstRiser;z<SW.toZ-.2;z+=1.25)bar(rx-.06,rampY(z),z,rx-.06,rampY(z)+.95,z,.02);
-  {const a=new T.Vector3(rx-.06,.95,D.firstRiser),b=new T.Vector3(rx-.06,SW.top+.95,SW.toZ),hr=new T.Mesh(new T.CylinderGeometry(.03,.03,a.distanceTo(b),8),wood);hr.position.copy(a).add(b).multiplyScalar(.5);hr.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),b.clone().sub(a).normalize());scene.add(hr)}
-  bar(L+.06,.9,D.firstRiser-.3,L+.06,SW.top+.9,SW.toZ,.02);
-  [[L,L+.04],[Rr-.04,Rr]].forEach(([a,b])=>{box(a,b,0,2.2,D.door.z0,D.door.z1,M("#16163a"));box(a,b,2.3,2.48,D.door.z0+.75,D.door.z1-.75,m.exit)});
-  D.lampStands.forEach(([x,z])=>{const j=Math.floor(z-D.firstRiser),y=x<rx&&z<SW.toZ?rampY(z):j<0?0:D.tiers[j];bar(x,y,z,x,y+3.7,z,.035);
+  // korytarz wzdłuż lewej ściany na poziomie posadzki: wychodzi spod widowni (spod rzędu XII i dalszych) i biegnie obok podestów do posadzki przed sceną
+  box(L,rx,-0.2,0,D.firstRiser,SW.toZ,m.floor);
+  {const tu=new T.Mesh(new T.BoxGeometry(rx-L-.02,2.6,4),M("#0a0b1e",{roughness:1,side:T.BackSide}));tu.position.set((L+rx)/2,1.3,SW.toZ+2.02);scene.add(tu);
+   box(L+.4,rx-.4,2.5,2.54,SW.toZ+.5,SW.toZ+3.6,M("#ffe2b0",{emissive:"#ffd9a0",emissiveIntensity:.9}))}
+  // balustrada na krawędzi podestów nad korytarzem: wzdłuż korytarza i nad jego wylotem
+  const ry=z=>D.tiers[0]+(z-D.firstRiser)*(D.tiers[10]-D.tiers[0])/(SW.toZ-D.firstRiser)+.95,px=rx+.05,yw=D.tiers[10],zw=SW.toZ+.05;
+  for(let j=0;j<10;j++){const z=D.firstRiser+j+.5;bar(px,D.tiers[j],z,px,ry(z),z,.02)}
+  bar(px,ry(D.firstRiser),D.firstRiser,px,ry(SW.toZ),SW.toZ,.025);
+  bar(px,yw,zw,px,yw+.95,zw,.02);bar((L+px)/2,yw,zw,(L+px)/2,yw+.95,zw,.02);bar(L+.04,yw+.95,zw,px,yw+.95,zw,.025);
+  // drzwi ewakuacyjne w lewej ścianie przy scenie
+  box(L,L+.04,0,2.2,D.door.z0,D.door.z1,M("#16163a"));box(L,L+.04,2.3,2.48,D.door.z0+.75,D.door.z1-.75,m.exit);
+  D.lampStands.forEach(([x,z])=>{const j=Math.floor(z-D.firstRiser),y=x<rx&&z<SW.toZ?0:j<0?0:D.tiers[j];bar(x,y,z,x,y+3.7,z,.035);
    for(let q=0;q<3;q++){const yy=y+2.6+q*.45;box(x-.12,x+.12,yy-.11,yy+.11,z-.2,z+.05,m.black);box(x-.08,x+.08,yy-.07,yy+.07,z-.21,z-.2,m.down)}});
   const yb=D.tiers[15];
   box(-.5,.5,yb,yb+2.05,back-.04,back,M("#16163a"));box(-.22,.22,yb+2.2,yb+2.42,back-.04,back-.01,m.exit);
@@ -296,14 +321,14 @@ VENUES.gliwicka={
   ["Przedscenie","10,23 × 1,91 m","rzut sceny 1:100"],
   ["Scena za portalem","14,17 × 4,70 m","rzut sceny 1:100"],
   ["Krawędź sceny – 1. podest","2,51 m","rzut 1:150"],
-  ["Korytarz boczny (wejście)","pochylnia bez stopni wzdłuż lewej ściany, ok. 1,7 m, od posadzki przy scenie do poziomu rzędu XII; drzwi wejściowe na jej dolnym końcu","rzut 1:150, zdjęcie sali, informacja od bileterii"],
+  ["Korytarz boczny (wejście)","płaski, na poziomie posadzki, wzdłuż lewej ściany, ok. 1,7 m; wychodzi spod widowni (spod rzędu XII) i prowadzi do posadzki przed sceną","rzut 1:150, informacja od bileterii"],
   ["Sufit","schodkowy, od 5,8 m przy scenie do 7,6 m z tyłu","przekrój 1:150"],
   ["Długość sali","26,31 m od tylnej ściany sceny","rzut 1:150"]
  ],
  assume:["Numeracja jak w bileterii: rzędy od I przy scenie do XVII, miejsca od lewej strony patrząc na scenę, przez oba bloki. Rząd XVII ma 9 miejsc tylko w prawym bloku, na tylnym podeście; po lewej stoi tam stół realizatora."],
  check:["Pierwszy stopień: na przekroju i na zdjęciu rząd II jest tylko jeden niski stopień (ok. 11 cm) wyżej od rzędu I, dalej po ok. 28 cm na rząd. Przez to rząd II wypada w modelu najsłabiej. Warto zmierzyć dalmierzem.",
   "Wysokość kilku stopni dalmierzem i 3–5 zdjęć z zapisanych miejsc do porównania z widokiem z modelu.",
-  "Wejścia do animacji wejść: widzowie wchodzą drzwiami w lewej ścianie przy scenie, na dolnym końcu pochylni (korytarza bez stopni wzdłuż lewej ściany); drzwi z tyłu sali prowadzą do garderoby. Do sprawdzenia: czy drzwi po prawej przy scenie też są wejściem dla widzów, na jakiej wysokości kończy się pochylnia (w modelu na poziomie rzędu XII) i czy z jej końca wchodzi się tylko do rzędu XII."],
+  "Wejścia do animacji wejść (wg informacji od bileterii): widzowie wychodzą spod widowni płaskim korytarzem wzdłuż lewej ściany, na poziomie posadzki, i idą przed sceną do przejścia środkowego. Drzwi w lewej ścianie przy scenie są tylko ewakuacyjne, a drzwi z tyłu sali prowadzą do garderoby. Do sprawdzenia: wylot korytarza spod widowni (w modelu pod rzędem XII, tam gdzie lewy blok poszerza się do ściany) i balustrada nad korytarzem (w modelu wzdłuż krawędzi podestów)."],
  stubNote:"Numeracja jak w bileterii. Ceny i sprzedane miejsca są przykładowe."
 };
 
@@ -559,6 +584,9 @@ VENUES.bielszowice={
 
 /* ================= Stan ================= */
 let V=null,seats=[],nRows=0,R=null;
+/* przełączniki efektów wejść (neony na widoku): moneta z dźwiękiem i animacja wchodzenia; ustawienie pamięta przeglądarka */
+const Ef={monety:true,chodzenie:true,pokaz:null,uzyte:false};
+try{const z=JSON.parse(localStorage.getItem("widokZMiejsca.efekty")||"null");if(z){if(typeof z.monety==="boolean")Ef.monety=z.monety;if(typeof z.chodzenie==="boolean")Ef.chodzenie=z.chodzenie}}catch(e){}
 const st={stan:false,people:"all",house:false,zoom:false,top:false,colors:"avail",yaw:0,yawOff:0,pitchOff:0,oyaw:.55,oel:.95,orad:30};
 const byRow=r=>seats.filter(s=>s.r===r);
 const SHf=()=>V.data.stage.height;
@@ -768,6 +796,12 @@ function build3D(){
  const cBody=cm(new T.CylinderGeometry(.2,.2,.045,36).rotateX(Math.PI/2),M("#f2b42c",{emissive:"#8a5a00",emissiveIntensity:.7,metalness:.3,roughness:.35}),MAXC);
  const cFace=cm(new T.CylinderGeometry(.13,.13,.056,36).rotateX(Math.PI/2),M("#ffd862",{emissive:"#a67800",emissiveIntensity:.75,metalness:.3,roughness:.3}),MAXC);
  const cSpark=cm(new T.OctahedronGeometry(.05),new T.MeshBasicMaterial({color:"#fff0a0"}),MAXC*6);
+ const usiadl=(w,t)=>{if(w.moneta&&Ef.monety){if(coins.length>=MAXC)coins.shift();coins.push({s:w.s,t0:t,a:Math.random()*Math.PI});if(w.dzwiek)zagrajKaching()}};
+ // teleport (animacja wchodzenia wyłączona): krótki słup światła na fotelu i widz od razu siedzi
+ const MAXB=40,BT=.8,beams=[],bc=new T.Color("#6dffbe"),tc=new T.Color();let lastTp=0;
+ const btx=(()=>{const c=document.createElement("canvas");c.width=2;c.height=64;const g=c.getContext("2d"),gr=g.createLinearGradient(0,0,0,64);gr.addColorStop(0,"rgba(255,255,255,0)");gr.addColorStop(.55,"rgba(255,255,255,.45)");gr.addColorStop(1,"#fff");g.fillStyle=gr;g.fillRect(0,0,2,64);return new T.CanvasTexture(c)})();
+ const bCol=cm(new T.CylinderGeometry(.34,.34,2.4,24,1,true),new T.MeshBasicMaterial({map:btx,transparent:true,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide}),MAXB);
+ for(let i=0;i<MAXB;i++)bCol.setColorAt(i,white);
  function drawC(t){let c=0,sp=0;const sc=st.top?Math.max(1,st.orad/13):1;
   for(let j=coins.length-1;j>=0;j--)if((t-coins[j].t0)/1000>=CT)coins.splice(j,1);
   for(const cn of coins){const e=(t-cn.t0)/1000,s=cn.s,x=s.ex,z=s.ez,y0=s.ey+.28,H=.85*sc;
@@ -804,7 +838,7 @@ function build3D(){
  }
  function drawW(t){let n=0,done=false;
   for(let j=walkers.length-1;j>=0;j--){const w=walkers[j];if((t-w.t0)/1000>=w.r.tw+SIT){w.s.walk=null;walkers.splice(j,1);done=true;
-   if(w.moneta){if(coins.length>=MAXC)coins.shift();coins.push({s:w.s,t0:t,a:Math.random()*Math.PI});if(w.dzwiek)zagrajKaching()}}}
+   usiadl(w,t)}}
   for(const w of walkers){const el=(t-w.t0)/1000;if(el<0)continue;const P=pose(w,el),s=w.s,k=P.sit,r=s.rot||0,[x,y,z]=P.p,bob=P.walk?Math.abs(Math.sin(P.walk*6.5))*.035:0,L=(u,v)=>u+(v-u)*k;
    o.rotation.set(0,P.rot,0);
    o.scale.set(L(1.08,1.15),L(1.15,1),.72);o.position.set(L(x,s.x-.2*Math.sin(r)),L(y+1.12+bob,s.floor+.8),L(z,s.zb-.2*Math.cos(r)));o.updateMatrix();wTorso.setMatrixAt(n,o.matrix);wTorso.setColorAt(n,w.ct);
@@ -812,21 +846,32 @@ function build3D(){
    o.scale.set(1,Math.max(.001,1-k),1);o.position.set(x,y+.4*(1-k)+bob,z);o.updateMatrix();wLegs.setMatrixAt(n,o.matrix);wLegs.setColorAt(n,legC);
    o.rotation.set(-Math.PI/2,0,0);o.scale.setScalar(Math.max(.001,1-k));o.position.set(x,y+.03,z);o.updateMatrix();wRing.setMatrixAt(n,o.matrix);n++}
   [wTorso,wHead,wLegs].forEach(m=>{m.count=n;m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true});wRing.count=n;wRing.instanceMatrix.needsUpdate=true;
+  let nb=0;const sc=st.top?Math.max(1,st.orad/13):1;
+  for(let j=beams.length-1;j>=0;j--){const b=beams[j],e=(t-b.t0)/1000;if(!b.land&&e>=.28){b.land=true;if(b.s.walk===b)b.s.walk=null;done=true;usiadl(b,t)}if(e>=BT)beams.splice(j,1)}
+  for(const b of beams){const e=(t-b.t0)/1000;if(e<0)continue;const s=b.s,r=s.rot||0,k=e<.22?e/.22:Math.max(0,1-(e-.22)/(BT-.22)),h=Math.min(1,.35+e/.25),q=(1.1-.45*e/BT)*sc;
+   o.rotation.set(0,0,0);o.scale.set(q,h,q);o.position.set(s.x-.2*Math.sin(r),s.floor+1.2*h,s.zb-.2*Math.cos(r));o.updateMatrix();bCol.setMatrixAt(nb,o.matrix);bCol.setColorAt(nb,tc.copy(bc).multiplyScalar(k));nb++}
+  bCol.count=nb;bCol.instanceMatrix.needsUpdate=true;bCol.instanceColor.needsUpdate=true;
   if(done)people();
   drawC(t);
-  return walkers.length>0||coins.length>0;
+  return walkers.length>0||coins.length>0||beams.length>0;
  }
  function wejscia(list,op){
   if(matchMedia("(prefers-reduced-motion: reduce)").matches||document.hidden||st.people!=="sold")return 0;
-  const now=performance.now();let k=0;
-  for(const s of list){if(s===st.sel||s.walk)continue;if(walkers.length>=MAXW)break;const r=route(s);if(!r)continue;
+  const now=performance.now(),tp=op&&op.chodzenie===false;let k=0;
+  for(const s of list){if(s===st.sel||s.walk)continue;const w={s,moneta:!op||op.moneta!==false,dzwiek:!op||op.dzwiek!==false};
+   if(tp){if(beams.length>=MAXB)break;lastTp=Math.max(now,lastTp+260+Math.random()*280);w.t0=lastTp;s.walk=w;beams.push(w);k++;continue}
+   if(walkers.length>=MAXW)break;const r=route(s);if(!r)continue;
    lastStart=Math.max(now,lastStart+500+Math.random()*500);
-   const w={s,r,t0:lastStart,ct:new T.Color(cloth[s.i*7%cloth.length]),ch:new T.Color(hair[s.i*5%hair.length]),moneta:!op||op.moneta!==false,dzwiek:!op||op.dzwiek!==false};s.walk=w;walkers.push(w);k++}
+   Object.assign(w,{r,t0:lastStart,ct:new T.Color(cloth[s.i*7%cloth.length]),ch:new T.Color(hair[s.i*5%hair.length])});s.walk=w;walkers.push(w);k++}
   if(k){people();req()}return k;
  }
- function wejsciaKoniec(){if(!walkers.length&&!coins.length)return;walkers.forEach(w=>w.s.walk=null);walkers.length=coins.length=0;[wTorso,wHead,wLegs,wRing,cBody,cFace,cSpark].forEach(m=>m.count=0);people();req()}
+ // przełączenie na teleport: wszyscy w drodze od razu pojawiają się na swoich miejscach
+ function teleportuj(){if(!walkers.length)return 0;const now=performance.now();let i=0;
+  for(const w of walkers.splice(0)){if(beams.length>=MAXB){w.s.walk=null;continue}const b={s:w.s,moneta:w.moneta,dzwiek:w.dzwiek,t0:now+i++*150};w.s.walk=b;beams.push(b)}
+  lastTp=Math.max(lastTp,now+i*150);[wTorso,wHead,wLegs,wRing].forEach(m=>m.count=0);people();req();return i}
+ function wejsciaKoniec(){if(!walkers.length&&!coins.length&&!beams.length)return;walkers.forEach(w=>w.s.walk=null);beams.forEach(b=>{if(b.s.walk===b)b.s.walk=null});walkers.length=coins.length=beams.length=0;[wTorso,wHead,wLegs,wRing,cBody,cFace,cSpark,bCol].forEach(m=>m.count=0);people();req()}
  function wejsciaSync(){if(st.people!=="sold"||!st.stan)return wejsciaKoniec();let ch=false;
-  for(let j=walkers.length-1;j>=0;j--){const w=walkers[j];if(w.s.stan!=="weszlo"){w.s.walk=null;walkers.splice(j,1);ch=true}}if(ch){people();req()}}
+  for(const a of[walkers,beams])for(let j=a.length-1;j>=0;j--){const w=a[j];if(w.s.stan!=="weszlo"){if(w.s.walk===w)w.s.walk=null;a.splice(j,1);ch=true}}if(ch){people();req()}}
  const onVis=()=>{if(!document.hidden)wejsciaKoniec()};document.addEventListener("visibilitychange",onVis);
  const marker=new T.Mesh(new T.CylinderGeometry(.06,.3,2.4,16,1,true),new T.MeshBasicMaterial({color:"#86a0ff",transparent:true,opacity:.75}));scene.add(marker);
  // światła
@@ -856,7 +901,7 @@ function build3D(){
   // gdy ruszają się tylko idący widzowie, wystarczy ok. 30 klatek/s (oszczędza baterię telefonu)
   const tylkoW=!ext&&!anim;ext=false;if(tylkoW&&t-lastR<30){reqW();return}
   if(anim){const k=Math.min(1,(t-anim.t0)/650),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;cur.lerpVectors(anim.a,anim.b,e);if(k<1)req();else anim=null}
-  if((walkers.length||coins.length)&&drawW(t))reqW();
+  if((walkers.length||coins.length||beams.length)&&drawW(t))reqW();
   aim();renderer.render(scene,cam);drawCone();lastR=t;
  }
  function req(){ext=true;reqW()}
@@ -874,11 +919,11 @@ function build3D(){
  const end=()=>{drag=null};cv.addEventListener("pointerup",end);cv.addEventListener("pointercancel",end);
  cv.addEventListener("dblclick",()=>{st.yawOff=0;st.pitchOff=0;req()});
  cv.addEventListener("wheel",e=>{if(!st.top)return;e.preventDefault();st.orad=Math.max(12,Math.min(42,st.orad*(1+e.deltaY*.001)));req()},{passive:false});
- function destroy(){dead=true;ro.disconnect();document.removeEventListener("visibilitychange",onVis);walkers.forEach(w=>w.s.walk=null);walkers.length=0;scene.traverse(x=>{if(x.geometry)x.geometry.dispose();if(x.material)[].concat(x.material).forEach(q=>{if(q.map)q.map.dispose();q.dispose()})});renderer.dispose();renderer.forceContextLoss();cv.remove()}
+ function destroy(){dead=true;ro.disconnect();document.removeEventListener("visibilitychange",onVis);walkers.forEach(w=>w.s.walk=null);beams.forEach(b=>b.s.walk=null);walkers.length=beams.length=0;scene.traverse(x=>{if(x.geometry)x.geometry.dispose();if(x.material)[].concat(x.material).forEach(q=>{if(q.map)q.map.dispose();q.dispose()})});renderer.dispose();renderer.forceContextLoss();cv.remove()}
  st.yawOff=0;st.pitchOff=0;cur.set(st.sel.ex,st.sel.ey,st.sel.ez);
  lights();people();
  const el=$("msg");if(el)el.remove();
- const api={goTo,req,people,lights,destroy,wejscia,wejsciaKoniec,wejsciaSync,wejsciaIle:()=>walkers.length,trasa:route};
+ const api={goTo,req,people,lights,destroy,wejscia,wejsciaKoniec,wejsciaSync,wejsciaIle:()=>walkers.length+beams.filter(b=>!b.land).length,teleportuj,trasa:route};
  return api;
 }
 
@@ -958,19 +1003,20 @@ function ustawStanMiejsc(lista,opcje){
  if(st.people==="all"){st.people="sold";segp.forEach(([j,w])=>$(j).setAttribute("aria-pressed",w==="sold"))}
  if(st.colors!=="avail"){st.colors="avail";$("mAvail").setAttribute("aria-pressed",true);$("mVis").setAttribute("aria-pressed",false)}
  let animowane=0;
- if(o.animuj&&o.dzwiek!==false&&o.moneta!==false){Dzw.chce=true;dzwKontekst();dzwPrzycisk()}
- if(R){R.wejsciaSync();if(o.animuj&&bylo)animowane=R.wejscia(seats.filter(s=>s.stan==="weszlo"&&bylo.get(s)!=="weszlo"),{moneta:o.moneta!==false,dzwiek:o.dzwiek!==false})}
+ if(o.animuj&&!Ef.uzyte){Ef.uzyte=true;neonMaluj()}
+ if(o.animuj&&o.dzwiek!==false&&o.moneta!==false&&Ef.monety){Dzw.chce=true;dzwKontekst();dzwPrzycisk()}
+ if(R){R.wejsciaSync();if(o.animuj&&bylo)animowane=R.wejscia(seats.filter(s=>s.stan==="weszlo"&&bylo.get(s)!=="weszlo"),{moneta:o.moneta!==false,dzwiek:o.dzwiek!==false,chodzenie:Ef.chodzenie})}
  malujStan();
  const w=licz(nieznane);w.animowane=animowane;return w;
 }
 function licz(nieznane){if(!st.stan)return{stan:false,miejsc:seats.length};const w={stan:true,weszlo:0,czeka:0,brak:0};seats.forEach(s=>w[s.stan]++);w.miejsc=seats.length;w.nieznane=nieznane||[];return w}
-function wyczyscStan(){demoStop();st.stan=false;setVenue(V.key,st.sel&&st.sel.id)}
+function wyczyscStan(){demoStop();st.stan=false;Ef.uzyte=false;neonMaluj();setVenue(V.key,st.sel&&st.sel.id)}
 /* Dźwięk „ka-ching” przy monecie: synteza w Web Audio (bez plików). Przeglądarka pozwala grać dopiero po dotknięciu strony;
    w ramce wystarczy dotknięcie strony nadrzędnej, jeśli ramka ma allow="autoplay". Inaczej pojawia się przycisk „Włącz dźwięk”. */
 const Dzw={ac:null,on:true,chce:false,last:0};
 function dzwKontekst(){if(!Dzw.ac){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;try{Dzw.ac=new C();Dzw.ac.onstatechange=dzwPrzycisk}catch(e){return null}}return Dzw.ac}
 function dzwStan(){return !Dzw.on?"wylaczony":Dzw.ac&&Dzw.ac.state==="running"?"gra":"zablokowany"}
-function dzwPrzycisk(){const b=$("bSnd"),z=dzwStan();b.hidden=!Dzw.chce;b.setAttribute("aria-pressed",z==="gra");
+function dzwPrzycisk(){const b=$("bSnd"),z=dzwStan();b.hidden=!Dzw.chce||!Ef.monety;b.setAttribute("aria-pressed",z==="gra");
  if(z==="zablokowany"){b.className="btn";b.removeAttribute("aria-label");b.removeAttribute("title");b.textContent="Włącz dźwięk";return}
  b.className="btn ico";b.setAttribute("aria-label","Dźwięk");b.title=z==="gra"?"Wycisz":"Włącz dźwięk";
  b.innerHTML=`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="${z==="gra"?"M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12":"M17 9.5l5 5M22 9.5l-5 5"}"/></svg>`}
@@ -1010,12 +1056,32 @@ function demoStart(){ustawStanMiejsc(seats.map(s=>({id:s.id,stan:s.sold?"czeka":
  st.demo=setTimeout(krok,300);$("bDemo").setAttribute("aria-pressed",true)}
 function demoStop(){if(st.demo){clearTimeout(st.demo);st.demo=null}$("bDemo").setAttribute("aria-pressed",false)}
 $("bDemo").onclick=()=>st.demo?demoStop():demoStart();
+/* Neonowe przełączniki na widoku (np. na ekranie artysty). „$” świeci: moneta i dźwięk, gdy widz usiądzie. Idący człowiek świeci: widzowie idą
+   na miejsca; zgaszony: od razu pojawiają się na fotelach („teleport”). Widać je, gdy działa animacja wejść; zmiana trafia też do strony nadrzędnej. */
+const NEON={
+ nMon:{k:"monety",d:"M16.7 6.5c-1-1.4-2.7-2.2-4.7-2.2-2.6 0-4.6 1.5-4.6 3.7 0 4.9 9.4 2.9 9.4 8.1 0 2.3-2.1 3.9-4.8 3.9-2.1 0-3.9-.9-5-2.4M12 1.9v2.4M12 19.9v2.3",
+  on:"Monety i dźwięk: włączone. Kliknij, aby widzowie siadali bez monet.",off:"Monety i dźwięk: wyłączone. Kliknij, aby włączyć."},
+ nChod:{k:"chodzenie",d:"M15.3 4.3a1.9 1.9 0 1 1-3.8 0a1.9 1.9 0 1 1 3.8 0M12.7 8.2l-1.6 5.5M12.5 8.8l-3.2 1.7-1.3 2.8M12.6 8.9l2.3 2.6 2.7.6M11.1 13.7l-2.5 3.4-2.5 3.6M11.1 13.7l2.8 2.6.6 4.5",
+  on:"Animacja wchodzenia: włączona. Kliknij, aby widzowie od razu pojawiali się na miejscach.",off:"Animacja wchodzenia: wyłączona, widzowie od razu pojawiają się na miejscach. Kliknij, aby włączyć."}
+};
+function neonMaluj(){$("neon").hidden=!(Ef.pokaz===null?Ef.uzyte:Ef.pokaz);
+ for(const[id,n]of Object.entries(NEON)){const b=$(id),on=Ef[n.k];b.setAttribute("aria-pressed",on);b.title=n[on?"on":"off"]}}
+function efUstaw(k,on){if(Ef[k]===on)return;Ef[k]=on;
+ try{localStorage.setItem("widokZMiejsca.efekty",JSON.stringify({monety:Ef.monety,chodzenie:Ef.chodzenie}))}catch(e){}
+ if(k==="monety"){if(on){Dzw.on=true;Dzw.chce=true;dzwOdblokuj()}dzwPrzycisk()}
+ if(k==="chodzenie"&&!on&&R)R.teleportuj();
+ neonMaluj();if(window.parent!==window)window.parent.postMessage({typ:"widok-z-miejsca-efekty",monety:Ef.monety,chodzenie:Ef.chodzenie},"*")}
+Object.entries(NEON).forEach(([id,n])=>{const b=$(id);b.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path class="t" d="${n.d}"/><path class="k" d="${n.d}"/></svg>`;
+ b.onclick=()=>{const on=!Ef[n.k];efUstaw(n.k,on);b.classList.remove("zapal");if(on){void b.offsetWidth;b.classList.add("zapal")}}});
+neonMaluj();
 const widokZMiejsca={
  ustawStanMiejsc,wyczyscStan,
  listaMiejsc:()=>seats.map(s=>({id:s.id,sektor:s.sec||"parter",rzad:s.short,miejsce:s.n,etykieta:`Rząd ${s.label}, miejsce ${s.n}`,stan:st.stan?s.stan:null})),
  podsumowanie:()=>licz(),
  wejsciaWToku:()=>R?R.wejsciaIle():0,
  dzwiek:on=>{if(on!==undefined){Dzw.on=!!on;Dzw.chce=true;if(Dzw.on)dzwOdblokuj()}dzwPrzycisk();return dzwStan()},
+ efekty:o=>{if(o&&typeof o==="object")["monety","chodzenie"].forEach(k=>{if(typeof o[k]==="boolean")efUstaw(k,o[k])});return{monety:Ef.monety,chodzenie:Ef.chodzenie}},
+ przelaczniki:on=>{if(on!==undefined)Ef.pokaz=on===null?null:!!on;neonMaluj();return !$("neon").hidden},
  pokazSale:(k,id)=>{if(!VENUES[k])throw new Error("Nieznana sala: "+k);setVenue(k,id);return V.key},
  wybierzMiejsce:q=>{const m=znajdzMiejsce(q);if(m)select(m);return m?m.id:null},
  widokZGory:(on=true)=>{if(!!on!==st.top)$("bTop").click();return st.top},
